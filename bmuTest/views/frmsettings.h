@@ -1,0 +1,80 @@
+// This file is a part of "Candle" application.
+// Copyright 2015-2016 Hayrullin Denis Ravilevich
+
+#ifndef FRMSETTINGS_H
+#define FRMSETTINGS_H
+
+#include <QDialog>
+#include <QListWidgetItem>
+#include <QMessageBox>
+
+namespace Ui {
+class frmSettings;
+}
+
+class frmSettings : public QDialog {
+    Q_OBJECT
+
+   public:
+    explicit frmSettings(QWidget *parent = 0);
+    ~frmSettings();
+    struct Setting {
+        struct _can_setting {
+            QString type;
+            QString baudrate;
+        } can;
+        struct _test_setting {
+            QString user;
+            QString type;
+            QString bmuHwVer;
+            bool autoStart;
+            bool autoFlash;
+            bool snTips;
+            bool saveCpuId;
+            int delayFlash;
+            int delayAct;
+            int delayBalance;
+        } test;
+        int type;
+        int n_cell;
+        int t_cell;
+        double max_u_cluster;
+        double min_u_cluster;
+        double diff_u_cluster;
+
+        double max_u_cell;
+        double min_u_cell;
+        double diff_u_cell;
+
+        double max_t_cell;
+        double min_t_cell;
+        double diff_t_cell;
+
+        double min_balance_i;
+        double max_balance_i;
+        double set_balance_i;
+        int cnt_balance;
+    };
+    int exec();
+
+    static int load_config(Setting &cfg);
+    static int save_config(Setting &cfg);
+    int save_config();
+    int load_ui();
+
+   protected:
+   private slots:
+    void onScrollBarValueChanged(int value);
+
+    void on_cmdOK_clicked();
+    void on_cmdCancel_clicked();
+    void on_listCategories_currentRowChanged(int currentRow);
+
+    void on_cmdDefaults_clicked();
+
+   private:
+    Ui::frmSettings *ui;
+    Setting config;
+};
+
+#endif  // FRMSETTINGS_H

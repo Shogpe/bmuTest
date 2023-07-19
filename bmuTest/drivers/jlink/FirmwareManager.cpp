@@ -1,0 +1,145 @@
+#include "FirmwareManager.h"
+//#include <QtSql>
+#include "md5_encrypt.h"
+#include "myhelper.h"
+#include "version.h"
+#ifdef Q_OS_IOS
+#include <QtPlugin>
+Q_IMPORT_PLUGIN(SqliteCipherDriverPlugin)
+#endif
+
+FirmwareManager::FirmwareManager() { jlink = new JLink_Driver(); }
+
+FirmwareManager::~FirmwareManager() {
+    if (jlink) delete jlink;
+}
+
+int FirmwareManager::SignAndFlash(QString device, QByteArray data) {
+    uint32_t ids[3] = {0};
+    if (!jlink->Init(device, ids)) return -1;
+    //    uint8_t encryptd[16] = {0};
+    //    encrypt((const char*)ids, sizeof(ids), encryptd);
+    //    if (data.size() <= 0x8000) {
+    //        data.resize(0x8000);
+    //    }
+    //    data.replace(0x7ff0, sizeof(encryptd), (const char*)encryptd, sizeof(encryptd));
+    jlink->flashFirmware(0x8000000, data);
+    return data.size();
+}
+
+void FirmwareManager::SignAndFlash(QString device) {
+    uint32_t ids[3] = {0};
+    if (!jlink->Init(device, ids)) return;
+    QByteArray ba = GetFirmwareFromFile();
+    if (ba.size() <= 0x8000) {
+        myHelper::ShowMessageBoxError("固件大小错误，取消烧写！");
+        return;
+    }
+    uint8_t encryptd[16] = {0};
+    encrypt((const char *)ids, sizeof(ids), encryptd);
+    ba.replace(0x7ff0, sizeof(encryptd), (const char *)encryptd, sizeof(encryptd));
+    //    QFile file("cur.bin");
+    //    file.open(QIODevice::WriteOnly);
+    //    file.write(ba);
+    //    file.close();
+    jlink->flashFirmware(0x8000000, ba);
+}
+bool FirmwareManager::ReadUUID(QString device, QByteArray &cpuid) {
+    cpuid.clear();
+    uint32_t ids[3] = {0};
+    if (!jlink->Init(device, ids)) {
+        //        myHelper::ShowMessageBoxError("");
+        return false;
+    }
+    cpuid.append((const char *)ids, sizeof(ids));
+    jlink->probe_Disconnect();
+    return false;
+}
+bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray &cpuid) {
+    cpuid.clear();
+    uint32_t ids[3] = {0};
+    if (!jlink->Init(device, ids)) {
+        //        myHelper::ShowMessageBoxError("");
+        return false;
+    }
+
+    cpuid.append((const char *)ids, sizeof(ids));
+    if (!fileName.isEmpty()) {
+        QFile file(fileName);
+        if (file.open(QFile::ReadOnly)) {
+            QByteArray data = file.readAll();
+            file.close();
+            jlink->target_Erase();
+            jlink->flashFirmware(0x8000000, data);
+            data.clear();
+            jlink->probe_Disconnect();
+            return true;
+        }
+    }
+    jlink->probe_Disconnect();
+    return false;
+}
+QByteArray FirmwareManager::GetFirmwareFromFile() {
+    QByteArray data;
+    // 烧写
+    QString fileName = QFileDialog::getOpenFileName(nullptr, QObject::tr("Read "), "", "(*.bin)");
+    if (fileName.isEmpty()) {
+        return data;
+    }
+    QFile file(fileName);
+    if (!file.open(QFile::ReadOnly)) {
+        qDebug() << "Error: Cannot read file: " << qPrintable(file.errorString());
+        return data;
+    }
+    data = file.readAll();
+    file.close();
+    return data;
+}
+QByteArray FirmwareManager::GetFirmwareFromDb() {
+    QByteArray file;
+#if 0
+    qDebug() << QSqlDatabase::drivers();
+
+    Q_ASSERT(QSqlDatabase::isDriverAvailable("QSQLITE"));       // from Qt
+    Q_ASSERT(QSqlDatabase::isDriverAvailable("SQLITECIPHER"));  // from our plugin
+
+    QString DB_FILE_PATH = "data.dat";
+    qDebug() << "DB File Path is:" << DB_FILE_PATH;
+
+    QSqlDatabase dbconn = QSqlDatabase::addDatabase("SQLITECIPHER");
+    dbconn.setDatabaseName(DB_FILE_PATH);  // localDB.db is already existing before running the application
+    dbconn.setPassword("ligy");
+    dbconn.setConnectOptions("QSQLITE_USE_CIPHER=sqlcipher;");
+
+    bool open = dbconn.open();
+    qDebug() << "open: " << open;
+    qDebug() << "isOpen(): " << dbconn.isOpen() << dbconn.isOpenError();
+    qDebug() << "last Error: " << dbconn.lastError();
+
+    if (!dbconn.isOpen()) {
+        qDebug() << "Connection failed: " << dbconn.lastError().driverText();
+        return "";
+    }
+    //    QFile file("cmu.bin");
+    //    if (!file.open(QFile::ReadOnly)) {
+    //        qDebug() << "Error: Cannot write file: " << qPrintable(file.errorString());
+    //        dbconn.close();
+    //        return "";
+    //    }
+    //    QByteArray data = file.readAll();
+    QSqlQuery query;
+
+    if (!query.exec("SELECT id, name, file FROM firmware ORDER BY -id limit 1")) {
+        qDebug() << "SELECT failed" << query.lastError();
+        dbconn.close();
+        return "";
+    }
+    QByteArray file;
+    while (query.next()) {
+        qDebug() << query.value(0).toInt() << ": " << query.value(1).toString();
+        file = query.value(2).toByteArray();
+    }
+    dbconn.close();
+#endif
+    return file;
+}
