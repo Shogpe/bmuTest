@@ -84,6 +84,8 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
     itemProject->setTristate(true);
     itemProject->setCheckState(Qt::Checked);
     itemProject->setIcon(QIcon());
+
+//    ui->treeView->setItemsExpandable(false);
     m_treeModel->appendRow(itemProject);
     m_treeModel->setItem(m_treeModel->indexFromItem(itemProject).row(), 1, new QStandardItem(QStringLiteral("备注")));
     treeList << "模拟量测试"
@@ -103,6 +105,7 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
     ui->treeView->setModel(m_treeModel);
     //    ui->tableBMU->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     ui->treeView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    ui->treeView->expandAll();
 }
 
 void bmuTest::treeItemChanged(QStandardItem* item) {

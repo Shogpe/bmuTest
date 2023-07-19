@@ -1,6 +1,6 @@
 #include($$PWD/BmsRealtimeView/BmsRealtimeView.pri)
-include($$PWD/UpdateDialog/UpdateDialog.pri)
-include($$PWD/frmbalancebox/frmbalancebox.pri)
+#include($$PWD/UpdateDialog/UpdateDialog.pri)
+#include($$PWD/frmbalancebox/frmbalancebox.pri)
 include($$PWD/logindialog/logindialog.pri)
 INCLUDEPATH += $$PWD
 FORMS += $$PWD/bomaDialog.ui \
