@@ -304,10 +304,10 @@ void TitleBar::initForm() {
 
     /* Show about Qt. */
     QMenu *help_menu = new QMenu(tr("Help"));
-    help_menu->addAction(tr("更新日志"), this, [this]() {
-        auto *w = new notes(this);
-        w->exec();
-    });
+    //help_menu->addAction(tr("更新日志"), this, [this]() {
+    //    auto *w = new notes(this);
+    //    w->exec();
+    //});
     help_menu->addAction(tr("关于Qt"), this, [this]() { QMessageBox::aboutQt(this); });
     menu->addMenu(help_menu);
     this->btnMenu->setMenu(menu);  //将主菜单设置到菜单按钮
