@@ -28,13 +28,14 @@ AppInit::AppInit(QObject *parent) : QObject(parent) {}
 
 void AppInit::start() {
     //    QBreakpadInstance.setDumpPath("crashes");
+
     myHelper::SetStyle("silvery");
-    QLocale locale;
-    if (locale.language() != QLocale::Chinese)  //获取系统语言环境
-    {
-        qDebug() << "English system";
-        myHelper::SetTranslation("en_US");
-    }
+
+    QLocale local = QLocale::system();
+    QString default_locale = local.name();
+    QString setLocale = myHelper::GetAppValue("locale", default_locale).toString();
+    qDebug() << setLocale;
+    myHelper::SetTranslation(setLocale);
 
     updateCheck(url_coding);
 }
@@ -77,8 +78,8 @@ void AppInit::replyFinished(QNetworkReply *reply)  //当回复结束后
                 qDebug() << VER_FILEVERSION_STR << "===>" << version << CompareVersion(VER_FILEVERSION_STR, version);
                 if (CompareVersion(VER_FILEVERSION_STR, version) < 0) {
                     QMessageBox box;
-                    QString warningStr = "检测到新版本!\n版本号：" + version + "\n" + "更新时间：" + date + "\n" + "更新说明：" + desc;
-                    int ret = box.warning(nullptr, "检查更新", warningStr, "去下载", "不更新");
+                    QString warningStr = tr("检测到新版本!\n版本号：") + version + "\n" + tr("更新时间：") + date + "\n" + tr("更新说明：") + desc;
+                    int ret = box.warning(nullptr, tr("检查更新"), warningStr, tr("去下载"), tr("不更新"));
                     if (ret == 0)  //点击更新
                     {
                         QDesktopServices::openUrl(QUrl(url));

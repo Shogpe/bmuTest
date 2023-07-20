@@ -14,7 +14,7 @@
 #define VER_LEGALTRADEMARKS1_STR "All rights reserved"
 #define VER_LEGALTRADEMARKS2_STR VER_LEGALTRADEMARKS1_STR
 #define VER_ORIGINALFILENAME_STR "BmuTest.exe"  //原始文件名
-#define VER_PRODUCTNAME_STR      "BMU出厂测试"  //产品名称
+#define VER_PRODUCTNAME_STR      "BMU出厂测试"    //产品名称
 
 #define VER_COMPANYDOMAIN_STR "www.2snow.top"
 

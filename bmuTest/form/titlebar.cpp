@@ -2,6 +2,8 @@
 #include "FramelessHelper.h"
 #include "iconhelper.h"
 #include "notes.h"
+
+#include <myHelper.h>
 TitleBar::TitleBar(QWidget *parent) : QDialog(parent) {
     this->initControl();
     this->initForm();
@@ -255,24 +257,24 @@ void TitleBar::initForm() {
     QActionGroup *themeGroup = new QActionGroup(this);
     //添加换肤菜单
     QStringList name;
-    name << "银色"
-         << "蓝色"
-         << "浅蓝色"
-         << "深蓝色"
-         << "灰色"
-         << "浅灰色"
-         << "深灰色"
-         << "黑色"
-         << "浅黑色"
-         << "深黑色"
-         << "PS黑色"
-         << "黑色扁平"
-         << "白色扁平";
+    name << tr("银色")
+         << tr("蓝色")
+         << tr("浅蓝色")
+         << tr("深蓝色")
+         << tr("灰色")
+         << tr("浅灰色")
+         << tr("深灰色")
+         << tr("黑色")
+         << tr("浅黑色")
+         << tr("深黑色")
+         << tr("PS黑色")
+         << tr("黑色扁平")
+         << tr("白色扁平");
 
     foreach (QString str, name) {
         QAction *action = new QAction(str, this);
         action->setCheckable(true);
-        if (str == "银色") action->setChecked(true);
+        if (str == tr("银色")) action->setChecked(true);
         themeGroup->addAction(action);
         theme_menu->addAction(action);
         connect(action, SIGNAL(triggered(bool)), this, SLOT(changeStyle()));
@@ -281,8 +283,25 @@ void TitleBar::initForm() {
 
     //创建主菜单,将主题和语言菜单当二级菜单加入主菜单
     QMenu *menu = new QMenu;
-    //    menu->addMenu(langue_menu);
     menu->addMenu(theme_menu);
+
+    QMenu* lang_menu = new QMenu(tr("Language"), menu);
+    //lang_menu->addAction("English", this, &TitleBar::btnMenuClick);
+    //lang_menu->actions().constLast()->setObjectName("en_US");
+    lang_menu->addAction(tr("简体中文"), this, &TitleBar::btnMenuClick);
+    lang_menu->actions().constLast()->setObjectName("zh_CN");
+    lang_menu->addAction(tr("繁体中文"), this, &TitleBar::btnMenuClick);
+    lang_menu->actions().constLast()->setObjectName("zh_TW");
+    QActionGroup* langueGroup = new QActionGroup(this);
+    QString locale = myHelper::GetAppValue("locale", "zh_TW").toString();
+
+    foreach (QAction* act, lang_menu->actions()) {
+        langueGroup->addAction(act);
+        act->setCheckable(true);
+        if (locale == act->objectName()) act->setChecked(true);
+    }
+    menu->addMenu(lang_menu);
+
     /* Show about Qt. */
     QMenu *help_menu = new QMenu(tr("Help"));
     help_menu->addAction(tr("更新日志"), this, [this]() {
@@ -293,6 +312,21 @@ void TitleBar::initForm() {
     menu->addMenu(help_menu);
     this->btnMenu->setMenu(menu);  //将主菜单设置到菜单按钮
 }
+
+void TitleBar::btnMenuClick() {
+    QAction* act = qobject_cast<QAction*>(sender());
+    if (act->objectName() == "en_US" || act->objectName() == "zh_CN" || act->objectName() == "zh_TW") {
+        qDebug() << act->objectName();
+        myHelper::SetAppValue("Locale", act->objectName());
+        myHelper::SetTranslation(act->objectName());
+        myHelper::ShowMessageBoxInfo(tr("restart software to take effect!"));
+    } else if (act->objectName() == "About") {
+        notes* dlg = new notes();
+        dlg->exec();
+        dlg->deleteLater();
+    }
+}
+
 void TitleBar::setStyle(TitleBar::Style style) {
     QString qssFile = ":/qss/blue.css";
 
@@ -340,43 +374,43 @@ void TitleBar::changeStyle() {
     QString name = act->text();
     QString qssFile = ":/qss/blue.css";
 
-    if (name == "银色") {
+    if (name == tr("银色")) {
         qssFile = ":/qss/silvery.css";
         setStyle(TitleBar::Style_Silvery);
-    } else if (name == "蓝色") {
+    } else if (name == tr("蓝色")) {
         qssFile = ":/qss/blue.css";
         setStyle(TitleBar::Style_Blue);
-    } else if (name == "浅蓝色") {
+    } else if (name == tr("浅蓝色")) {
         qssFile = ":/qss/lightblue.css";
         setStyle(TitleBar::Style_LightBlue);
-    } else if (name == "深蓝色") {
+    } else if (name == tr("深蓝色")) {
         qssFile = ":/qss/darkblue.css";
         setStyle(TitleBar::Style_DarkBlue);
-    } else if (name == "灰色") {
+    } else if (name == tr("灰色")) {
         qssFile = ":/qss/gray.css";
         setStyle(TitleBar::Style_Gray);
-    } else if (name == "浅灰色") {
+    } else if (name == tr("浅灰色")) {
         qssFile = ":/qss/lightgray.css";
         setStyle(TitleBar::Style_LightGray);
-    } else if (name == "深灰色") {
+    } else if (name == tr("深灰色")) {
         qssFile = ":/qss/darkgray.css";
         setStyle(TitleBar::Style_DarkGray);
-    } else if (name == "黑色") {
+    } else if (name == tr("黑色")) {
         qssFile = ":/qss/black.css";
         setStyle(TitleBar::Style_Black);
-    } else if (name == "浅黑色") {
+    } else if (name == tr("浅黑色")) {
         qssFile = ":/qss/lightblack.css";
         setStyle(TitleBar::Style_LightBlack);
-    } else if (name == "深黑色") {
+    } else if (name == tr("深黑色")) {
         qssFile = ":/qss/darkblack.css";
         setStyle(TitleBar::Style_DarkBlack);
-    } else if (name == "PS黑色") {
+    } else if (name == tr("PS黑色")) {
         qssFile = ":/qss/psblack.css";
         setStyle(TitleBar::Style_PSBlack);
-    } else if (name == "黑色扁平") {
+    } else if (name == tr("黑色扁平")) {
         qssFile = ":/qss/flatblack.css";
         setStyle(TitleBar::Style_FlatBlack);
-    } else if (name == "白色扁平") {
+    } else if (name == tr("白色扁平")) {
         qssFile = ":/qss/flatwhite.css";
         setStyle(TitleBar::Style_FlatWhite);
     }

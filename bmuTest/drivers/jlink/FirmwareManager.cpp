@@ -32,7 +32,7 @@ void FirmwareManager::SignAndFlash(QString device) {
     if (!jlink->Init(device, ids)) return;
     QByteArray ba = GetFirmwareFromFile();
     if (ba.size() <= 0x8000) {
-        myHelper::ShowMessageBoxError("固件大小错误，取消烧写！");
+        myHelper::ShowMessageBoxError(QObject::tr("固件大小错误，取消烧录！"));
         return;
     }
     uint8_t encryptd[16] = {0};

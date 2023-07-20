@@ -38,6 +38,7 @@ class bmuTest : public QWidget {
     QTimer *timer;
     bomaDialog *m_dlg_boma;
     QStandardItemModel *m_treeModel;
+    QStringList headerList;
     QList<QString> treeList;
     ioDialog *m_dlg_io;
     int state;      // 状态机

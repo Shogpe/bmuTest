@@ -60,7 +60,14 @@ FORMS += \
     $$PWD/form/frmmain.ui \
     $$PWD/form/notes.ui
 
-RESOURCES   += $$PWD/other/app.qrc
+RESOURCES   += $$PWD/other/app.qrc \
+    lang/lang.qrc
 RESOURCES   += $$PWD/../theme/qss.qrc
 RC_FILE += $$PWD/app.rc
+TRANSLATIONS += lang/zh_CN.ts \
+               lang/zh_TW.ts
 #DEFINES += QT_NO_DEBUG_OUTPUT #禁止qDebug()输出
+
+DISTFILES += \
+    lang/zh_CN.ts \
+    lang/zh_TW.ts

@@ -139,6 +139,7 @@ class TitleBar : public QDialog
 
     //设置主窗体
     void setMainWidget(QWidget *mainWidget);
+    void btnMenuClick();
 
    Q_SIGNALS:
     void changeStyle(const QString &qssFile);

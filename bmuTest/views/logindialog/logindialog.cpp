@@ -14,7 +14,7 @@ logindialog::~logindialog() { delete ui; }
 
 void logindialog::on_pushButton_login_clicked() {
     if (ui->lineEdit_uname->text() == "") {
-        myHelper::ShowMessageBoxError("用户名或密码不能为空!");
+        myHelper::ShowMessageBoxError(tr("用户名或密码不能为空!"));
         ui->lineEdit_uname->setFocus();
         return;
     }

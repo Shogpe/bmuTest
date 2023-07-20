@@ -36,6 +36,7 @@ int main(int argc, char* argv[]) {
     QTextCodec* codec = QTextCodec::codecForName("utf-8");
     QTextCodec::setCodecForLocale(codec);
 #endif
+    
     //加载样式表
     a.setFont(QFont("Microsoft Yahei", 9));
     AppInit::Instance()->start();
@@ -51,9 +52,9 @@ int main(int argc, char* argv[]) {
     titleBar.setMainWidget(creator);
 
     //设置标题
-    QString title = VER_PRODUCTNAME_STR;
+    QString title = QObject::tr("BMU出厂测试");
     title += " ";
-    title += VER_PRODUCTVERSION_STR;
+    title += VER_PRODUCTVERSION_STR; 
     titleBar.setTitle(title);
 
     //设置标题文本居中
@@ -77,7 +78,9 @@ int main(int argc, char* argv[]) {
     //设置左上角图标-图片文件
     // titleBar.setPixmap(QUIWidget::Lab_Ico, ":/main.ico");
 
+    
+
     titleBar.show();
-    LogManager::instance()->debug_log_console_on();
+    //LogManager::instance()->debug_log_console_on();
     return a.exec();
 }

@@ -77,9 +77,13 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
 
     //树形测试
     ui->treeView->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    m_treeModel = new QStandardItemModel(ui->treeView);
-    m_treeModel->setHorizontalHeaderLabels(QStringList() << QStringLiteral("项目名") << QStringLiteral("信息"));
-    QStandardItem* itemProject = new QStandardItem(QStringLiteral("测试项目"));
+
+
+    headerList << tr("项目名") << tr("信息");
+    m_treeModel = new QStandardItemModel(ui->treeView);  
+    m_treeModel->setHorizontalHeaderLabels(headerList);
+
+    QStandardItem* itemProject = new QStandardItem(tr("测试项目"));
     itemProject->setCheckable(true);
     itemProject->setTristate(true);
     itemProject->setCheckState(Qt::Checked);
@@ -87,11 +91,11 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
 
 //    ui->treeView->setItemsExpandable(false);
     m_treeModel->appendRow(itemProject);
-    m_treeModel->setItem(m_treeModel->indexFromItem(itemProject).row(), 1, new QStandardItem(QStringLiteral("备注")));
-    treeList << "模拟量测试"
-             << "均衡测试"
-             << "拨码测试"
-             << "IO测试";
+    m_treeModel->setItem(m_treeModel->indexFromItem(itemProject).row(), 1, new QStandardItem(tr("备注")));
+    treeList << tr("模拟量测试")
+             << tr("均衡测试")
+             << tr("指拨测试")
+             << tr("IO测试");
 
     for (int i = 0; i < treeList.count(); ++i) {
         QStandardItem* itemgroup = new QStandardItem(treeList.at(i));
@@ -207,29 +211,29 @@ void bmuTest::btn_clicked() {
     qDebug() << btn->objectName();
     timer->stop();
     if (btn->objectName() == "btnStart") {
-        Qt::CheckState chk_state = findTreeItemState("测试项目");
+        Qt::CheckState chk_state = findTreeItemState(tr("测试项目"));
         if (chk_state == Qt::PartiallyChecked) {
-            if (myHelper::ShowMessageBoxQuesion("未完整测试，是否继续？") != QDialog::Accepted) {
+            if (myHelper::ShowMessageBoxQuesion(tr("未完整测试，是否继续？")) != QDialog::Accepted) {
                 return;
             }
         } else if (chk_state == Qt::Unchecked) {
-            myHelper::ShowMessageBoxError("未选择测试项目，取消!");
+            myHelper::ShowMessageBoxError(tr("未选择测试项目，取消!"));
             return;
         }
         this->isStop = false;
         this->isAborted = false;
         ui->logWindow->clear();
-        ui->Result->setText("测试中...");
+        ui->Result->setText(tr("测试中..."));
         ui->Result->setStyleSheet("");
         btn->setObjectName("btnStop");
-        btn->setText("停止测试");
+        btn->setText(tr("停止测试"));
         m_worker->setSN(ui->serial_no->text());
         state = TestWorker::T_INIT;
         emit m_worker->startTest();
         emit doTest(state);
     } else if (btn->objectName() == "btnStop") {
         btn->setObjectName("btnStart");
-        btn->setText("开始测试");
+        btn->setText(tr("开始测试"));
         emit m_worker->stopTest();
         this->isAborted = true;
     } else if (btn->objectName() == "btnSetting") {
@@ -262,7 +266,7 @@ void bmuTest::testDone(int state, int error) {
     switch (state) {
         case TestWorker::T_INIT: {
             if (error) {
-                log_to_widget("初始化失败，放弃测试！", error);
+                log_to_widget(tr("初始化失败，放弃测试！"), error);
                 this->isAborted = true;
                 break;
             }
@@ -272,7 +276,7 @@ void bmuTest::testDone(int state, int error) {
         } break;
         case TestWorker::T_FLASH: {
             if (error) {
-                log_to_widget("烧写失败，放弃测试！", error);
+                log_to_widget(tr("烧录失败，放弃测试！"), error);
                 this->isAborted = true;
                 break;
             }
@@ -282,7 +286,7 @@ void bmuTest::testDone(int state, int error) {
         } break;
         case TestWorker::T_COM_CHK: {
             if (error) {
-                log_to_widget("通信检测失败,取消测试！", error);
+                log_to_widget(tr("通信检测失败,取消测试！"), error);
                 this->isAborted = true;
                 break;
             }
@@ -325,24 +329,24 @@ void bmuTest::testDone(int state, int error) {
             }
         } break;
         case TestWorker::T_IO_CHK: {
-            m_worker->slotExit((findTreeItemState("测试项目") != Qt::Checked));
+            m_worker->slotExit((findTreeItemState(tr("测试项目")) != Qt::Checked));
             state = TestWorker::T_EXIT;
         } break;
         case TestWorker::T_EXIT: {
             if (error == 0) {
-                ui->Result->setText("测试通过");
+                ui->Result->setText(tr("测试通过"));
                 ui->Result->setStyleSheet("background-color:green;");
             } else {
-                ui->Result->setText("测试失败");
+                ui->Result->setText(tr("测试失败"));
                 ui->Result->setStyleSheet("background-color:red;");
             }
             ui->btnStart->setObjectName("btnStart");
-            ui->btnStart->setText("开始测试");
+            ui->btnStart->setText(tr("开始测试"));
             state = TestWorker::T_EXIT;
         }
         default: {
             qDebug() << "over" << error;
-            log_to_widget("测试结束");
+            log_to_widget(tr("测试结束"));
         } break;
     };
     //    mMutex.lock();
@@ -352,7 +356,7 @@ void bmuTest::testDone(int state, int error) {
         state = TestWorker::T_IDLE;
         m_worker->slotExit(1);
         ui->btnStart->setObjectName("btnStart");
-        ui->btnStart->setText("开始测试");
+        ui->btnStart->setText(tr("开始测试"));
     }
     //    mMutex.unlock();
     uiUpdate();

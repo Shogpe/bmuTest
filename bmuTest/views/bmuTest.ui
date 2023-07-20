@@ -55,7 +55,7 @@
      <item>
       <widget class="QCheckBox" name="cbFlash">
        <property name="text">
-        <string>烧写</string>
+        <string>烧录</string>
        </property>
       </widget>
      </item>

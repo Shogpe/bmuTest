@@ -33,7 +33,7 @@ int _UnsecureDialog(const char* title, const char* message, uint32_t flags) {
     return 0;
 }
 static void _LogHandler(const char* sLog) { qDebug() << "_LogHandler" << sLog; }
-static void _ErrorOutHandler(const char* sError) { myHelper::ShowMessageBoxError(sError, "J-Link"); }
+static void _ErrorOutHandler(const char* sError) { myHelper::ShowMessageBoxError(sError, QObject::tr("J-Link")); }
 bool JLink_Driver::Init(QString device, uint32_t* ids) {
     if (!m_Library) {
         myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化：内存错误！"));
@@ -248,5 +248,5 @@ void JLink_Driver::flashFirmware(uint32_t addr, QByteArray data) {
             }
         }
     }
-    myHelper::ShowMessageBoxError("下载失败！");
+    myHelper::ShowMessageBoxError(QObject::tr("下载失败！"));
 }

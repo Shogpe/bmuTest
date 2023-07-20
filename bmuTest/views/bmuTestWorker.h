@@ -62,7 +62,7 @@ class TestWorker : public QObject {
         T_COM_CHK,      // 通信检测
         T_AI_CHK,       // 模拟量数据读取检测
         T_BALANCE_CHK,  // 均衡检测
-        T_BOMA_CHK,     // 拨码检测
+        T_BOMA_CHK,     // 指拨检测
         T_IO_CHK,       // IO检测
         T_EXIT,         // 退出检测
     };
@@ -84,7 +84,7 @@ class TestWorker : public QObject {
     QString sn;          //序列号
     QByteArray cpuids;
     frmSettings::Setting cfg;
-    // 拨码相关
+    // 指拨相关
     uint16_t current_boma;
     bool is_boma_ok;
     // IO相关
