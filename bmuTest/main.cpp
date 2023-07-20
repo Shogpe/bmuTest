@@ -81,6 +81,6 @@ int main(int argc, char* argv[]) {
     
 
     titleBar.show();
-    //LogManager::instance()->debug_log_console_on();
+    LogManager::instance()->debug_log_console_on();
     return a.exec();
 }
