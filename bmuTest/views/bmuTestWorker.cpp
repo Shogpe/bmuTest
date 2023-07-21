@@ -100,7 +100,17 @@ int TestWorker::gen_report() {
     Mustache::Renderer renderer;
     Mustache::QtVariantContext context(data);
     // 读取模板
-    QFile templ_file("data/template.html");
+    QFile templ_file;//("data/template.html");
+    QString locale = myHelper::GetAppValue("locale", "zh_TW").toString();
+    if(locale == "zh_TW")
+    {
+        templ_file.setFileName("data/template_zh_TW.html");
+    }
+    else
+    {
+        templ_file.setFileName("data/template.html");
+    }
+
     if (!templ_file.exists()) {  // 文件不存在
         myHelper::ShowMessageBoxError(tr("报告模板不存在！"));
         return 1;
