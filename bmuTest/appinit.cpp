@@ -34,7 +34,8 @@ void AppInit::start() {
     QLocale local = QLocale::system();
     QString default_locale = local.name();
     QString setLocale = myHelper::GetAppValue("locale", default_locale).toString();
-    qDebug() << setLocale;
+    //qDebug() << setLocale;
+    myHelper::SetAppValue("Locale", setLocale);
     myHelper::SetTranslation(setLocale);
 
     updateCheck(url_coding);
