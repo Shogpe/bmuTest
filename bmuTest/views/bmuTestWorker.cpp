@@ -660,7 +660,7 @@ void TestWorker::slotAIcheck() {
     memset(&test_data, 0, sizeof(test_data));
     memset(&bmu2_data, 0, sizeof(bmu2_data));
     ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
-    // 读取标准值板2 模拟量数据
+    // 读取标准板2 模拟量数据
     ReadALL(0x02, BMSP_VALUE_BATT_CURR, bmu2_data);
     // 二者比较是否在合格范围
     double diff = fabs(test_data.Udc - bmu2_data.Udc);
@@ -819,10 +819,10 @@ int TestWorker::slotEnvCheck() {
     if (flag != 0b111) {
         is_error = 1;
         if (!(flag & 0x01)) {
-            msg_send(tr("标准值板1不存在"), 1);
+            msg_send(tr("标准板1不存在"), 1);
         }
         if (!(flag & 0x02)) {
-            msg_send(tr("标准值板2不存在"), 1);
+            msg_send(tr("标准板2不存在"), 1);
         }
         if (!(flag & 0x04)) {
             msg_send(tr("待测板不存在"), 1);
@@ -834,7 +834,7 @@ int TestWorker::slotEnvCheck() {
 void TestWorker::slotBALANCE_CHK() {
     is_error = 1;
     int index = table.size();
-    // 发送均衡指令 -> 读取标准值板1 模拟量数据 -> 读取标准值板2 模拟量数据 -> 二者电压比较是否在合格范围
+    // 发送均衡指令 -> 读取标准板1 模拟量数据 -> 读取标准板2 模拟量数据 -> 二者电压比较是否在合格范围
     for (int i = 0; i < current_vol_num * 2; i++) {
         time_t test_timeout = time(nullptr) + cfg.test.delayBalance;
         std::vector<uint16_t> cmd;
@@ -865,19 +865,19 @@ void TestWorker::slotBALANCE_CHK() {
                 memset(&bmu2_data, 0, sizeof(bmu2_data));
                 // 读取待测板 模拟量数据
                 ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
-                // 读取标准值板1 模拟量数据
+                // 读取标准板1 模拟量数据
                 ReadALL(0x01, BMSP_VALUE_BATT_CURR, bmu1_data);
-                // 读取标准值板2 模拟量数据
+                // 读取标准板2 模拟量数据
                 ReadALL(0x02, BMSP_VALUE_BATT_CURR, bmu2_data);
                 // 电流检测，1-2，充电为正,线阻40mΩ
                 test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (40.0);
                 if ((bmu1_data.Ucell[test_index] < cfg.min_u_cell) || (bmu1_data.Ucell[test_index] > cfg.max_u_cell)) {
-                    qDebug() << (QString("标准值板1电压%1[不在范围内]:%2").arg(test_index + 1).arg(bmu2_data.Ucell[test_index]));
+                    qDebug() << (QString("标准板1电压%1[不在范围内]:%2").arg(test_index + 1).arg(bmu2_data.Ucell[test_index]));
                     is_error = 1;
                     break;
                 }
                 if ((bmu2_data.Ucell[test_index] < cfg.min_u_cell) || (bmu2_data.Ucell[test_index] > cfg.max_u_cell)) {
-                    qDebug() << (QString("标准值板2电压%1[不在范围内]:%2").arg(test_index + 1).arg(bmu2_data.Ucell[test_index]));
+                    qDebug() << (QString("标准板2电压%1[不在范围内]:%2").arg(test_index + 1).arg(bmu2_data.Ucell[test_index]));
                     is_error = 1;
                     break;
                 }

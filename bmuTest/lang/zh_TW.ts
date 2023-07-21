@@ -302,13 +302,21 @@
     </message>
     <message>
         <location filename="../views/bmuTestWorker.cpp" line="822"/>
-        <source>标准值板1不存在</source>
-        <translation>標準值板1不存在</translation>
+        <source>标准板1不存在</source>
+        <translation>標準板1不存在</translation>
     </message>
     <message>
         <location filename="../views/bmuTestWorker.cpp" line="825"/>
+        <source>标准板2不存在</source>
+        <translation>標準板2不存在</translation>
+    </message>
+    <message>
+        <source>标准值板1不存在</source>
+        <translation type="vanished">標準值板1不存在</translation>
+    </message>
+    <message>
         <source>标准值板2不存在</source>
-        <translation>標準值板2不存在</translation>
+        <translation type="vanished">標準值板2不存在</translation>
     </message>
     <message>
         <location filename="../views/bmuTestWorker.cpp" line="828"/>
@@ -519,14 +527,12 @@
         <translation>語言</translation>
     </message>
     <message>
-        <location filename="../form/titlebar.cpp" line="291"/>
         <source>简体中文</source>
-        <translation>簡體中文</translation>
+        <translation type="vanished">簡體中文</translation>
     </message>
     <message>
-        <location filename="../form/titlebar.cpp" line="293"/>
         <source>繁体中文</source>
-        <translation>繁體中文</translation>
+        <translation type="vanished">繁體中文</translation>
     </message>
     <message>
         <location filename="../form/titlebar.cpp" line="306"/>
@@ -534,9 +540,8 @@
         <translation>幫助</translation>
     </message>
     <message>
-        <location filename="../form/titlebar.cpp" line="307"/>
         <source>更新日志</source>
-        <translation>更新日誌</translation>
+        <translation type="vanished">更新日誌</translation>
     </message>
     <message>
         <location filename="../form/titlebar.cpp" line="311"/>

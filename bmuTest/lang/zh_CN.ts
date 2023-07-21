@@ -292,12 +292,12 @@
     </message>
     <message>
         <location filename="../views/bmuTestWorker.cpp" line="822"/>
-        <source>标准值板1不存在</source>
+        <source>标准板1不存在</source>
         <translation></translation>
     </message>
     <message>
         <location filename="../views/bmuTestWorker.cpp" line="825"/>
-        <source>标准值板2不存在</source>
+        <source>标准板2不存在</source>
         <translation></translation>
     </message>
     <message>
@@ -509,24 +509,9 @@
         <translation>语言</translation>
     </message>
     <message>
-        <location filename="../form/titlebar.cpp" line="291"/>
-        <source>简体中文</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../form/titlebar.cpp" line="293"/>
-        <source>繁体中文</source>
-        <translation></translation>
-    </message>
-    <message>
         <location filename="../form/titlebar.cpp" line="306"/>
         <source>Help</source>
         <translation>帮助</translation>
-    </message>
-    <message>
-        <location filename="../form/titlebar.cpp" line="307"/>
-        <source>更新日志</source>
-        <translation></translation>
     </message>
     <message>
         <location filename="../form/titlebar.cpp" line="311"/>
