@@ -283,7 +283,7 @@ void TitleBar::initForm() {
 
     //创建主菜单,将主题和语言菜单当二级菜单加入主菜单
     QMenu *menu = new QMenu;
-    menu->addMenu(theme_menu);
+    //menu->addMenu(theme_menu);
 
     QMenu* lang_menu = new QMenu(tr("Language"), menu);
     //lang_menu->addAction("English", this, &TitleBar::btnMenuClick);
