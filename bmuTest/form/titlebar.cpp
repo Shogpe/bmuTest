@@ -288,9 +288,9 @@ void TitleBar::initForm() {
     QMenu* lang_menu = new QMenu(tr("Language"), menu);
     //lang_menu->addAction("English", this, &TitleBar::btnMenuClick);
     //lang_menu->actions().constLast()->setObjectName("en_US");
-    lang_menu->addAction(tr("简体中文"), this, &TitleBar::btnMenuClick);
+    lang_menu->addAction("简体中文", this, &TitleBar::btnMenuClick);
     lang_menu->actions().constLast()->setObjectName("zh_CN");
-    lang_menu->addAction(tr("繁体中文"), this, &TitleBar::btnMenuClick);
+    lang_menu->addAction("繁體中文", this, &TitleBar::btnMenuClick);
     lang_menu->actions().constLast()->setObjectName("zh_TW");
     QActionGroup* langueGroup = new QActionGroup(this);
     QString locale = myHelper::GetAppValue("locale", "zh_TW").toString();
