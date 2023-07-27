@@ -278,10 +278,17 @@ QString TestWorker::get_version(uint8_t addr) {
                 Packet_Typedef CanPacket;
                 dv_BMSProtocol.packet_unpack(&msg, &CanPacket);
                 if (CanPacket.u16ValueType == BMSP_VALUE_BMU_VERSION) {
-                    uint32_t ver = pu8ToU32(&CanPacket.u8Data[2]);
+                    //uint32_t ver = pu8ToU32(&CanPacket.u8Data[2]);
 
-                    version =
-                        QString("%1,%2").arg(QString::number(pu8ToU16(&CanPacket.u8Data[0]), 16).toUpper()).arg(myHelper::IntegerToHexString(ver).toUpper());
+                    //version =
+                    //    QString("%1,%2").arg(QString::number(pu8ToU16(&CanPacket.u8Data[0]), 16).toUpper()).arg(myHelper::IntegerToHexString(ver).toUpper());
+
+                    QString bigpv   = QString::number(CanPacket.u8Data[2], 10).rightJustified(2,'0');
+                    QString smallpv = QString::number(CanPacket.u8Data[3], 10).rightJustified(2,'0');
+                    QString bigsv   = QString::number(CanPacket.u8Data[4], 10).rightJustified(2,'0');
+                    QString smallsv = QString::number(CanPacket.u8Data[5], 10).rightJustified(2,'0');
+
+                    version = bigpv + "." + smallpv + "." + bigsv + "." + smallsv;
                 }
             }
             if (m_can->GetBufferLen() > 0) continue;
@@ -1023,7 +1030,7 @@ void TestWorker::slotIO_CHK() {
                 cmd.clear();
                 cmd.push_back(uint16_t(0x0));
                 cmd.push_back(uint16_t(0x55));
-                cmd.push_back(uint16_t(0));
+                cmd.push_back(uint16_t(100));
                 set_u16_value(current_addr, (BMSP_MSGTYPE_BYTE_GET << 12) | BMSP_VALUE_BATT_CURR, cmd, 1);
             }
             // 读取待测板 模拟量数据
