@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>555</width>
-    <height>384</height>
+    <width>580</width>
+    <height>452</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -72,8 +72,8 @@ QGroupBox {
          <rect>
           <x>0</x>
           <y>0</y>
-          <width>409</width>
-          <height>745</height>
+          <width>429</width>
+          <height>777</height>
          </rect>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_4">
@@ -185,6 +185,27 @@ QGroupBox {
                   <string>BMU4.0</string>
                  </property>
                 </item>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="horizontalLayout_7" stretch="0,0,0">
+              <item>
+               <widget class="QLabel" name="label_6">
+                <property name="text">
+                 <string>固件路径</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLineEdit" name="ledit_binDir"/>
+              </item>
+              <item>
+               <widget class="QPushButton" name="pB_FindBinDir">
+                <property name="text">
+                 <string>浏览</string>
+                </property>
                </widget>
               </item>
              </layout>

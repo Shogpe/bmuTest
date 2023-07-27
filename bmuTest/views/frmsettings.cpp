@@ -2,6 +2,7 @@
 #include <QDebug>
 #include <QScrollBar>
 #include <QSettings>
+#include <myHelper.h>
 #include "ui_frmsettings.h"
 
 frmSettings::frmSettings(QWidget* parent) : QDialog(parent), ui(new Ui::frmSettings) {
@@ -49,6 +50,7 @@ int frmSettings::load_config(Setting& cfg) {
     cfg.max_balance_i = settings->value("cell/max_balance_i", "4").toDouble();
     cfg.set_balance_i = settings->value("cell/set_balance_i", "3").toDouble();
     cfg.cnt_balance = settings->value("cell/cnt_balance", "1").toInt();
+    cfg.binDir = settings->value("binFileDir", "Data/firmware.bin").toString();
     settings->deleteLater();
     return 0;
 }
@@ -66,7 +68,6 @@ int frmSettings::save_config(Setting& cfg) {
     settings->setValue("test/delayAct", cfg.test.delayAct);
     settings->setValue("test/delayBalance", cfg.test.delayBalance);
     settings->setValue("test/bmuHwVer", cfg.test.bmuHwVer);
-
     settings->setValue("cluster/n_cell", cfg.n_cell);
     settings->setValue("cluster/t_cell", cfg.t_cell);
     settings->setValue("cluster/max_u", cfg.max_u_cluster);
@@ -81,7 +82,9 @@ int frmSettings::save_config(Setting& cfg) {
     settings->setValue("cell/min_balance_i", cfg.min_balance_i);
     settings->setValue("cell/max_balance_i", cfg.max_balance_i);
     settings->setValue("cell/set_balance_i", cfg.set_balance_i);
-    settings->setValue("cell/cnt_balance", cfg.cnt_balance);
+    settings->setValue("cell/cnt_balance", cfg.cnt_balance);  
+    settings->setValue("binFileDir",cfg.binDir);
+
     settings->deleteLater();
     return 0;
 }
@@ -117,7 +120,9 @@ int frmSettings::save_config() {
     settings->setValue("cell/max_balance_i", ui->max_balance_i->value());
     settings->setValue("cell/set_balance_i", ui->set_balance_i->value());
     settings->setValue("cell/cnt_balance", ui->cnt_balance->value());
-    settings->deleteLater();
+    settings->setValue("binFileDir",ui->ledit_binDir->text());
+
+    settings->deleteLater();    
     return 0;
 }
 int frmSettings::load_ui() {
@@ -134,6 +139,8 @@ int frmSettings::load_ui() {
     ui->delayFlash->setValue(config.test.delayFlash);
     ui->delayAct->setValue(config.test.delayAct);
     ui->delayBalance->setValue(config.test.delayBalance);
+    ui->ledit_binDir->setText(config.binDir);
+
     //参数
     ui->n_cell->setValue(config.n_cell);
     ui->t_cell->setValue(config.t_cell);
@@ -149,7 +156,7 @@ int frmSettings::load_ui() {
     ui->min_balance_i->setValue(config.min_balance_i);
     ui->max_balance_i->setValue(config.max_balance_i);
     ui->set_balance_i->setValue(config.set_balance_i);
-    ui->cnt_balance->setValue(config.cnt_balance);
+    ui->cnt_balance->setValue(config.cnt_balance);    
     return 0;
 }
 
@@ -185,6 +192,12 @@ void frmSettings::onScrollBarValueChanged(int value) {
 }
 
 void frmSettings::on_cmdOK_clicked() {
+    if(ui->chkFlash->checkState() == Qt::Checked){
+        if(ui->ledit_binDir->text().isEmpty()){
+            myHelper::ShowMessageBoxError(tr("固件路径不能为空,请重新配置"),tr("参数异常"));
+            return;
+        }
+    }
     save_config();
     this->accept();
 }
@@ -193,6 +206,27 @@ void frmSettings::on_cmdCancel_clicked() { this->reject(); }
 
 void frmSettings::on_cmdDefaults_clicked() {
     if (QMessageBox::warning(this, qApp->applicationDisplayName(), tr("Reset settings to default values?"),
-                             QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel) != QMessageBox::Yes)
-        return;
+                             QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel) == QMessageBox::Yes){
+        QFile file("config.ini");
+        if (file.remove()) {
+            qDebug() << "File removed successfully";
+            load_config(config);
+            load_ui();
+        } else {
+            qDebug() << "Failed to remove file: ";
+        }
+    }
 }
+
+void frmSettings::on_pB_FindBinDir_clicked()
+{
+    QString runPath = QCoreApplication::applicationDirPath();//获取项目的根路径
+    QString binFileDirTemp = QFileDialog::getOpenFileName(this,tr("选择烧录文件"),runPath,"Text Files(*.bin)",nullptr,QFileDialog::DontResolveSymlinks);
+    if(!binFileDirTemp.isEmpty())
+    {
+        ui->ledit_binDir->setText(binFileDirTemp);
+    }
+
+    qDebug()<<tr("bin文件路径：") << binFileDirTemp;
+}
+

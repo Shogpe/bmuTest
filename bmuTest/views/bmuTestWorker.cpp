@@ -657,12 +657,17 @@ void TestWorker::slotInit(QString serial_no) {
 int TestWorker::slotFlash() {
     is_error = 0;
     if (cfg.test.autoFlash) {
-        if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, "data/firmware.bin", cpuids)) {
+        if(QFile::exists(cfg.binDir)){
+            if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids)) {
+                is_error = 1;
+                msg_send(tr("烧录出错!!!"), is_error);
+            } else {
+                msg_send(tr("完成，等待启动..."));
+                myHelper::Sleep(2 * 1000);
+            }
+        }else{
             is_error = 1;
-            msg_send(tr("烧录出错!!!"), is_error);
-        } else {
-            msg_send(tr("完成，等待启动..."));
-            myHelper::Sleep(2 * 1000);
+            msg_send(tr("烧录文件不存在!!!"), is_error);
         }
     } else {
     }
@@ -1007,7 +1012,10 @@ void TestWorker::slotIO_CHK() {
          * 3.控制风扇关闭，读取状态
          */
         int index = table.size();
+        //memset(&test_data, 0, sizeof(test_data));
+        //ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
         init_status = (test_data.Status >> 2) & 0x3;
+        qDebug()<< "----------------" << test_data.Status;
         uint8_t target_status = (~init_status) & 0x3;
         qDebug() << "目标状态：" << QString::number(target_status, 16);
         const int wait = cfg.test.delayAct;

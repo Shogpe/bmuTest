@@ -4,34 +4,34 @@
 <context>
     <name>AppInit</name>
     <message>
-        <location filename="../appinit.cpp" line="81"/>
+        <location filename="../appinit.cpp" line="82"/>
         <source>检测到新版本!
 版本号：</source>
         <translation>檢測到新版本!
 版本號：</translation>
     </message>
     <message>
-        <location filename="../appinit.cpp" line="81"/>
+        <location filename="../appinit.cpp" line="82"/>
         <source>更新时间：</source>
         <translation>更新時間：</translation>
     </message>
     <message>
-        <location filename="../appinit.cpp" line="81"/>
+        <location filename="../appinit.cpp" line="82"/>
         <source>更新说明：</source>
         <translation>更新說明：</translation>
     </message>
     <message>
-        <location filename="../appinit.cpp" line="82"/>
+        <location filename="../appinit.cpp" line="83"/>
         <source>检查更新</source>
         <translation>檢查更新</translation>
     </message>
     <message>
-        <location filename="../appinit.cpp" line="82"/>
+        <location filename="../appinit.cpp" line="83"/>
         <source>去下载</source>
         <translation>去下載</translation>
     </message>
     <message>
-        <location filename="../appinit.cpp" line="82"/>
+        <location filename="../appinit.cpp" line="83"/>
         <source>不更新</source>
         <translation>不更新</translation>
     </message>
@@ -171,142 +171,147 @@
 <context>
     <name>TestWorker</name>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="105"/>
+        <location filename="../views/bmuTestWorker.cpp" line="115"/>
         <source>报告模板不存在！</source>
         <translation>報告模板不存在！</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="109"/>
+        <location filename="../views/bmuTestWorker.cpp" line="119"/>
         <source>报告模板打开失败！</source>
         <translation>報告模板打開失敗！</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="139"/>
+        <location filename="../views/bmuTestWorker.cpp" line="149"/>
         <source>输出报告失败！</source>
         <translation>輸出報告失敗！</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="619"/>
+        <location filename="../views/bmuTestWorker.cpp" line="636"/>
         <source>序列号不合格！</source>
         <translation>序列號不合格！</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="630"/>
+        <location filename="../views/bmuTestWorker.cpp" line="647"/>
         <source>CAN 接口打开失败！请检查。</source>
         <translation>CAN 接口打開失敗！請檢查。</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="645"/>
+        <location filename="../views/bmuTestWorker.cpp" line="663"/>
         <source>烧录出错!!!</source>
         <translation>燒錄出錯!!!</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="647"/>
+        <location filename="../views/bmuTestWorker.cpp" line="665"/>
         <source>完成，等待启动...</source>
         <translation>完成，等待啟動...</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="656"/>
+        <location filename="../views/bmuTestWorker.cpp" line="670"/>
+        <source>烧录文件不存在!!!</source>
+        <translation>燒錄文件不存在!!!</translation>
+    </message>
+    <message>
+        <location filename="../views/bmuTestWorker.cpp" line="678"/>
         <source>模拟电压量测试开始...</source>
         <translation>模擬電壓量測試開始...</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="674"/>
+        <location filename="../views/bmuTestWorker.cpp" line="696"/>
         <source>总压合格：%1, %2,差值：%3</source>
         <translation>總壓合格：%1, %2,差值：%3</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="677"/>
+        <location filename="../views/bmuTestWorker.cpp" line="699"/>
         <source>总压[异常]：%1, %2,差值：%3</source>
         <translation>總壓[異常]：%1, %2,差值：%3</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="682"/>
+        <location filename="../views/bmuTestWorker.cpp" line="704"/>
         <source>总电压</source>
         <translation>總電壓</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="693"/>
+        <location filename="../views/bmuTestWorker.cpp" line="715"/>
         <source>电压%1[不在范围内]: 待测值%2, 标准值%3</source>
         <translation>電壓%1[不在範圍內]: 待測值%2, 標準值%3</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="699"/>
+        <location filename="../views/bmuTestWorker.cpp" line="721"/>
         <source>电压%1[异常]: 待测值%2, 标准值%3,差值 %4</source>
         <translation>電壓%1[異常]: 待測值%2, 標準值%3,差值 %4</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="702"/>
+        <location filename="../views/bmuTestWorker.cpp" line="724"/>
         <source>电压%1合格：待测值%2, 标准值%3,差值 %4</source>
         <translation>電壓%1合格：待測值%2, 標準值%3,差值 %4</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="707"/>
+        <location filename="../views/bmuTestWorker.cpp" line="729"/>
         <source>%1#电压</source>
         <translation>%1#電壓</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="718"/>
+        <location filename="../views/bmuTestWorker.cpp" line="740"/>
         <source>温度%1[不在范围内]: 待测值%2, 标准值%3</source>
         <translation>溫度%1[不在範圍內]: 待測值%2, 標準值%3</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="724"/>
+        <location filename="../views/bmuTestWorker.cpp" line="746"/>
         <source>电芯温度%1[异常]: 待测值%2, 标准值%3,差值 %4</source>
         <translation>電芯溫度%1[異常]: 待測值%2, 標準值%3,差值 %4</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="728"/>
+        <location filename="../views/bmuTestWorker.cpp" line="750"/>
         <source>电芯温度%1合格：待测值%2, 标准值%3, 差值 %4</source>
         <translation>電芯溫度%1合格：待測值%2, 標準值%3, 差值 %4</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="732"/>
+        <location filename="../views/bmuTestWorker.cpp" line="754"/>
         <source>%1#温度</source>
         <translation>%1#溫度</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="744"/>
+        <location filename="../views/bmuTestWorker.cpp" line="766"/>
         <source>极柱温度%1[异常]:%2,%3,差值 %4</source>
         <translation>極柱溫度%1[異常]:%2,%3,差值 %4</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="748"/>
+        <location filename="../views/bmuTestWorker.cpp" line="770"/>
         <source>极柱温度%1合格:%2,%3,差值 %4</source>
         <translation>極柱溫度%1合格:%2,%3,差值 %4</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="752"/>
+        <location filename="../views/bmuTestWorker.cpp" line="774"/>
         <source>%1#极柱</source>
         <translation>%1#極柱</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="772"/>
+        <location filename="../views/bmuTestWorker.cpp" line="794"/>
         <source>BMU硬体版本：%1</source>
         <translation>BMU硬體版本：%1</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="785"/>
+        <location filename="../views/bmuTestWorker.cpp" line="807"/>
         <source>待测板指拨:%1,地址：%2</source>
         <translation>待測板指撥:%1,地址：%2</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="796"/>
+        <location filename="../views/bmuTestWorker.cpp" line="818"/>
         <source>待测板版本号：%1,指拨：%2</source>
         <translation>待測板版本號：%1,指撥：%2</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="812"/>
+        <location filename="../views/bmuTestWorker.cpp" line="834"/>
         <source>电压数量：%1，温度数量：%2</source>
         <translation>電壓數量：%1，溫度數量：%2</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="822"/>
+        <location filename="../views/bmuTestWorker.cpp" line="844"/>
         <source>标准板1不存在</source>
         <translation>標準板1不存在</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="825"/>
+        <location filename="../views/bmuTestWorker.cpp" line="847"/>
         <source>标准板2不存在</source>
         <translation>標準板2不存在</translation>
     </message>
@@ -319,118 +324,118 @@
         <translation type="vanished">標準值板2不存在</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="828"/>
+        <location filename="../views/bmuTestWorker.cpp" line="850"/>
         <source>待测板不存在</source>
         <translation>待測板不存在</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="843"/>
+        <location filename="../views/bmuTestWorker.cpp" line="865"/>
         <source>通道%1 %2均衡测试开始...</source>
         <translation>通道%1 %2均衡測試開始...</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="843"/>
-        <location filename="../views/bmuTestWorker.cpp" line="924"/>
-        <location filename="../views/bmuTestWorker.cpp" line="931"/>
+        <location filename="../views/bmuTestWorker.cpp" line="865"/>
+        <location filename="../views/bmuTestWorker.cpp" line="946"/>
+        <location filename="../views/bmuTestWorker.cpp" line="953"/>
         <source>放电</source>
         <translation>放電</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="843"/>
-        <location filename="../views/bmuTestWorker.cpp" line="924"/>
-        <location filename="../views/bmuTestWorker.cpp" line="931"/>
+        <location filename="../views/bmuTestWorker.cpp" line="865"/>
+        <location filename="../views/bmuTestWorker.cpp" line="946"/>
+        <location filename="../views/bmuTestWorker.cpp" line="953"/>
         <source>充电</source>
         <translation>充電</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="922"/>
+        <location filename="../views/bmuTestWorker.cpp" line="944"/>
         <source>通道%1 %2均衡%3,测量电流 %4,自检电流：%5</source>
         <translation>通道%1 %2均衡%3,測量電流 %4,自檢電流：%5</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="925"/>
+        <location filename="../views/bmuTestWorker.cpp" line="947"/>
         <source>[异常]</source>
         <translation>[異常]</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="925"/>
+        <location filename="../views/bmuTestWorker.cpp" line="947"/>
         <source>合格</source>
         <translation>合格</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="931"/>
+        <location filename="../views/bmuTestWorker.cpp" line="953"/>
         <source>%1#%2均衡</source>
         <translation>%1#%2均衡</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="957"/>
+        <location filename="../views/bmuTestWorker.cpp" line="979"/>
         <source>指拨测试启动...</source>
         <translation>指撥測試啟動...</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="958"/>
+        <location filename="../views/bmuTestWorker.cpp" line="980"/>
         <source>目标指拨:%1</source>
         <translation>目標指撥:%1</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="976"/>
+        <location filename="../views/bmuTestWorker.cpp" line="998"/>
         <source>实际指拨：%2,测试结果：%3</source>
         <translation>實際指撥：%2,測試結果：%3</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="976"/>
-        <location filename="../views/bmuTestWorker.cpp" line="1032"/>
-        <location filename="../views/bmuTestWorker.cpp" line="1066"/>
+        <location filename="../views/bmuTestWorker.cpp" line="998"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1054"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1088"/>
         <source>成功</source>
         <translation>成功</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="976"/>
-        <location filename="../views/bmuTestWorker.cpp" line="1032"/>
-        <location filename="../views/bmuTestWorker.cpp" line="1066"/>
+        <location filename="../views/bmuTestWorker.cpp" line="998"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1054"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1088"/>
         <source>失败</source>
         <translation>失敗</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="979"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1001"/>
         <source>指拨测试</source>
         <translation>指撥測試</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="1000"/>
-        <location filename="../views/bmuTestWorker.cpp" line="1049"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1022"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1071"/>
         <source>IO测试启动...</source>
         <translation>IO測試啟動...</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="1001"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1023"/>
         <source>当前IO状态:%1 ,目标状态:%2</source>
         <translation>當前IO狀態:%1 ,目標狀態:%2</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="1032"/>
-        <location filename="../views/bmuTestWorker.cpp" line="1066"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1054"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1088"/>
         <source>当前IO状态：%2,测试结果：%3</source>
         <translation>當前IO狀態：%2,測試結果：%3</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="1035"/>
-        <location filename="../views/bmuTestWorker.cpp" line="1069"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1057"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1091"/>
         <source>IO测试</source>
         <translation>IO測試</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="1050"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1072"/>
         <source>目标状态:%1</source>
         <translation>目標狀態:%1</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="1087"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1109"/>
         <source>未输出报告文件!!!</source>
         <translation>未輸出報告文件!!!</translation>
     </message>
     <message>
-        <location filename="../views/bmuTestWorker.cpp" line="1089"/>
+        <location filename="../views/bmuTestWorker.cpp" line="1111"/>
         <source>关闭接口</source>
         <translation>關閉接口</translation>
     </message>
@@ -865,23 +870,33 @@
         <translation>硬體版本</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="214"/>
+        <location filename="../views/frmsettings.ui" line="197"/>
+        <source>固件路径</source>
+        <translation>固件路徑</translation>
+    </message>
+    <message>
+        <location filename="../views/frmsettings.ui" line="207"/>
+        <source>浏览</source>
+        <translation>瀏覽</translation>
+    </message>
+    <message>
+        <location filename="../views/frmsettings.ui" line="235"/>
         <source>自动烧录</source>
         <translation>自動燒錄</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="246"/>
+        <location filename="../views/frmsettings.ui" line="267"/>
         <source>烧录延迟(s)</source>
         <translation>燒錄延遲(s)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="351"/>
-        <location filename="../views/frmsettings.ui" line="540"/>
+        <location filename="../views/frmsettings.ui" line="372"/>
+        <location filename="../views/frmsettings.ui" line="561"/>
         <source>误差限值(V)</source>
         <translation>誤差限值(V)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="533"/>
+        <location filename="../views/frmsettings.ui" line="554"/>
         <source>误差限值(℃)</source>
         <translation>誤差限值(℃)</translation>
     </message>
@@ -900,12 +915,12 @@
         <translation>BMU4.0</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="198"/>
+        <location filename="../views/frmsettings.ui" line="219"/>
         <source>功能</source>
         <translation>功能</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="207"/>
+        <location filename="../views/frmsettings.ui" line="228"/>
         <source>自动测试</source>
         <translation>自動測試</translation>
     </message>
@@ -914,17 +929,17 @@
         <translation type="vanished">自動燒寫</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="221"/>
+        <location filename="../views/frmsettings.ui" line="242"/>
         <source>保存CPU序列号</source>
         <translation>保存CPU序列號</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="228"/>
+        <location filename="../views/frmsettings.ui" line="249"/>
         <source>序列号提示</source>
         <translation>序列號提示</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="238"/>
+        <location filename="../views/frmsettings.ui" line="259"/>
         <source>测试参数</source>
         <translation>測試參數</translation>
     </message>
@@ -933,23 +948,23 @@
         <translation type="vanished">燒寫延遲(s)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="253"/>
+        <location filename="../views/frmsettings.ui" line="274"/>
         <source>操作等待(s)</source>
         <translation>操作等待(s)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="324"/>
+        <location filename="../views/frmsettings.ui" line="345"/>
         <source>均衡超时(s)</source>
         <translation>均衡超時(s)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="336"/>
+        <location filename="../views/frmsettings.ui" line="357"/>
         <source>PACK参数</source>
         <translation>PACK參數</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="344"/>
-        <location filename="../views/frmsettings.ui" line="512"/>
+        <location filename="../views/frmsettings.ui" line="365"/>
+        <location filename="../views/frmsettings.ui" line="533"/>
         <source>电压下限(V)</source>
         <translation>電壓下限(V)</translation>
     </message>
@@ -958,33 +973,33 @@
         <translation type="vanished">誤差門限(V)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="374"/>
-        <location filename="../views/frmsettings.ui" line="505"/>
+        <location filename="../views/frmsettings.ui" line="395"/>
+        <location filename="../views/frmsettings.ui" line="526"/>
         <source>电压上限(V)</source>
         <translation>電壓上限(V)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="381"/>
+        <location filename="../views/frmsettings.ui" line="402"/>
         <source>单体数量</source>
         <translation>單體數量</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="388"/>
+        <location filename="../views/frmsettings.ui" line="409"/>
         <source>温度数量</source>
         <translation>溫度數量</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="481"/>
+        <location filename="../views/frmsettings.ui" line="502"/>
         <source>单体参数</source>
         <translation>單體參數</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="519"/>
+        <location filename="../views/frmsettings.ui" line="540"/>
         <source>温度上限(℃)</source>
         <translation>溫度上限(℃)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="526"/>
+        <location filename="../views/frmsettings.ui" line="547"/>
         <source>温度下限(℃)</source>
         <translation>溫度下限(℃)</translation>
     </message>
@@ -993,49 +1008,69 @@
         <translation type="vanished">誤差門限(℃)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="642"/>
+        <location filename="../views/frmsettings.ui" line="663"/>
         <source>均衡参数</source>
         <translation>均衡參數</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="650"/>
+        <location filename="../views/frmsettings.ui" line="671"/>
         <source>均衡电流下限(A)</source>
         <translation>均衡電流下限(A)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="657"/>
+        <location filename="../views/frmsettings.ui" line="678"/>
         <source>均衡电流设定(A)</source>
         <translation>均衡電流設定(A)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="713"/>
+        <location filename="../views/frmsettings.ui" line="734"/>
         <source>均衡电流上限(A)</source>
         <translation>均衡電流上限(A)</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="735"/>
+        <location filename="../views/frmsettings.ui" line="756"/>
         <source>均衡尝试次数</source>
         <translation>均衡嘗試次數</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="773"/>
+        <location filename="../views/frmsettings.ui" line="794"/>
         <source>恢复默认</source>
         <translation>恢復默認</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="796"/>
+        <location filename="../views/frmsettings.ui" line="817"/>
         <source>保存</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.ui" line="806"/>
+        <location filename="../views/frmsettings.ui" line="827"/>
         <source>取消</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../views/frmsettings.cpp" line="195"/>
+        <location filename="../views/frmsettings.cpp" line="197"/>
+        <source>固件路径不能为空,请重新配置</source>
+        <translation>固件路徑不能為空,請重新配置</translation>
+    </message>
+    <message>
+        <location filename="../views/frmsettings.cpp" line="197"/>
+        <source>参数异常</source>
+        <translation>參數異常</translation>
+    </message>
+    <message>
+        <location filename="../views/frmsettings.cpp" line="208"/>
         <source>Reset settings to default values?</source>
         <translation>恢復默認設置嗎?</translation>
+    </message>
+    <message>
+        <location filename="../views/frmsettings.cpp" line="224"/>
+        <source>选择烧录文件</source>
+        <translation>選擇燒錄文件</translation>
+    </message>
+    <message>
+        <location filename="../views/frmsettings.cpp" line="230"/>
+        <source>bin文件路径：</source>
+        <translation>bin文件路徑：</translation>
     </message>
 </context>
 <context>

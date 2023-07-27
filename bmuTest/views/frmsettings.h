@@ -53,13 +53,17 @@ class frmSettings : public QDialog {
         double min_balance_i;
         double max_balance_i;
         double set_balance_i;
+
         int cnt_balance;
+		QString binDir;
     };
     int exec();
 
-    static int load_config(Setting &cfg);
-    static int save_config(Setting &cfg);
-    int save_config();
+    static int load_config(Setting &cfg);// 1 给主界面第一次启动读取本地配置文件使用 2 给打开配置界面刷新本地数据到配置UI上使用
+    static int save_config(Setting &cfg);// 当前程序未使用
+    
+
+    int save_config();//点击配置界面的保存按钮使用
     int load_ui();
 
    protected:
@@ -72,7 +76,9 @@ class frmSettings : public QDialog {
 
     void on_cmdDefaults_clicked();
 
-   private:
+    void on_pB_FindBinDir_clicked();
+
+private:
     Ui::frmSettings *ui;
     Setting config;
 };
