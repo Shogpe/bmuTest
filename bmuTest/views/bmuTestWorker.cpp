@@ -1015,9 +1015,9 @@ void TestWorker::slotIO_CHK() {
         //memset(&test_data, 0, sizeof(test_data));
         //ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
         init_status = (test_data.Status >> 2) & 0x3;
-        qDebug()<< "----------------" << test_data.Status;
         uint8_t target_status = (~init_status) & 0x3;
-        qDebug() << "目标状态：" << QString::number(target_status, 16);
+        qDebug()<< tr("init_status %1 test_data.Status %2 target_status %3").arg(init_status,2,16).arg(test_data.Status,4,16).arg(target_status,2,16);
+        //qDebug() << "目标状态：" << QString::number(target_status, 16);
         const int wait = cfg.test.delayAct;
         time_t test_timeout = time(nullptr) + wait;
 
@@ -1046,8 +1046,10 @@ void TestWorker::slotIO_CHK() {
             ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
 
             this->current_status = (test_data.Status >> 2) & 0x3;
+            //qDebug()<< tr("current_status %1 test_data.Status %2").arg(current_status,4,16).arg(test_data.Status,4,16);
 
             emit update_data(4, this->current_status, test_timeout - time(nullptr));
+            //qDebug()<< tr("current_status %1 test_data.Status %2").arg(current_status,4,16).arg(test_data.Status,4,16);
             if (this->current_status == target_status) {
                 is_error = 0;
                 break;
