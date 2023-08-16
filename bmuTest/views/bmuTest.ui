@@ -53,6 +53,13 @@
       </widget>
      </item>
      <item>
+      <widget class="QPushButton" name="pb_debug">
+       <property name="text">
+        <string>调试</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QCheckBox" name="cbFlash">
        <property name="text">
         <string>烧录</string>
@@ -71,6 +78,13 @@
         </size>
        </property>
       </spacer>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="le_ResFix">
+       <property name="text">
+        <string>40</string>
+       </property>
+      </widget>
      </item>
      <item>
       <widget class="QPushButton" name="btnReadCPUID">

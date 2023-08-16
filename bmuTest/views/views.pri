@@ -2,6 +2,7 @@
 #include($$PWD/UpdateDialog/UpdateDialog.pri)
 #include($$PWD/frmbalancebox/frmbalancebox.pri)
 include($$PWD/logindialog/logindialog.pri)
+include($$PWD/SaveLog/savelog.pri)
 INCLUDEPATH += $$PWD
 FORMS += $$PWD/bomaDialog.ui \
     $$PWD/ioDialog.ui \

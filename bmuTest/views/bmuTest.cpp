@@ -12,6 +12,10 @@
 bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
     ui->setupUi(this);
 
+    // 隐藏部分功能
+    ui->le_ResFix->hide();
+    ui->pb_debug->hide();
+
     // 填充选择数据
     ui->logWindow->setReadOnly(true);
     connect(ui->btnStart, &QPushButton::clicked, this, &bmuTest::btn_clicked);
@@ -430,3 +434,27 @@ void bmuTest::cb_stateChanged(int arg) {
         QSettings("config.ini", QSettings::IniFormat).setValue("test/Flash", arg);
     }
 }
+
+void bmuTest::on_pb_debug_clicked()
+{
+    savelog.show();
+}
+
+
+void bmuTest::on_le_ResFix_editingFinished()
+{
+    bool ok;
+    double temp;
+    temp = ui->le_ResFix->text().toDouble(&ok);
+    if(temp)
+    {
+        m_worker->fixResValue = temp;
+    }
+    else
+    {
+        m_worker->fixResValue = 40;
+        myHelper::ShowMessageBoxError("修改失败");
+    }
+    qDebug()<<"当前修改电阻值"<<m_worker->fixResValue;
+}
+

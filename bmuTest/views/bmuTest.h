@@ -7,6 +7,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QWidget>
+#include <frmSaveLog.h>
 #include "bmuTestWorker.h"
 #include "bomaDialog.h"
 #include "frmbalancebox/frmbalancebox.h"
@@ -34,6 +35,7 @@ class bmuTest : public QWidget {
     Ui::bmuTest *ui;
     QMutex mMutex;
     TestWorker *m_worker;
+    frmSaveLog savelog;
     QThread *m_thread;
     QTimer *timer;
     bomaDialog *m_dlg_boma;
@@ -58,7 +60,11 @@ class bmuTest : public QWidget {
     void cb_stateChanged(int arg);
     //
     void treeItemChanged(QStandardItem *item);
-   public slots:
+    void on_pb_debug_clicked();
+
+    void on_le_ResFix_editingFinished();
+
+public slots:
     void log_to_widget(QString text, int error = 0);
     void testDone(int state, int ok);
    signals:

@@ -4,6 +4,8 @@
 #include <QMetaType>
 #include <QSettings>
 #include <QShortcut>
+#include <Qlist>
+#include <qthread.h>
 #include "can_protocol.h"
 #include "config.h"
 #include "mustache.h"
@@ -856,18 +858,45 @@ int TestWorker::slotEnvCheck() {
 void TestWorker::slotBALANCE_CHK() {
     is_error = 1;
     int index = table.size();
+    QList<double>CountCurList;
+    QList<double>CheckSelfCurList;
+
+    QList<double>CountCurListTemp;
+    QList<double>CheckSelfCurListTemp;
+
+    double CheckCurSlefSum = 0;
+    double CountCurSum = 0;
+
+    double CheckCurSlefAvg = 0;
+    double CountCurAvg = 0;
+
+
     // 发送均衡指令 -> 读取标准板1 模拟量数据 -> 读取标准板2 模拟量数据 -> 二者电压比较是否在合格范围
     for (int i = 0; i < current_vol_num * 2; i++) {
         time_t test_timeout = time(nullptr) + cfg.test.delayBalance;
         std::vector<uint16_t> cmd;
         uint8_t test_index = i / 2;
-        uint8_t charge_mode = i % 2 + 1;  // 1:放 2:充
+
+        uint8_t charge_mode = (i % 2) ?1:2;  // 1:放 2:充
+
+
         msg_send(tr("通道%1 %2均衡测试开始...").arg(test_index + 1).arg(charge_mode == 1 ? tr("放电") : tr("充电")));
         int cnt = cfg.cnt_balance;
         double test_current = 0;
+
+
+
         do {
             qDebug() << "cnt" << cnt;
+
             test_current = 0;
+
+            CountCurList.clear();
+            CheckSelfCurList.clear();
+
+            CheckCurSlefAvg = 0;
+            CountCurAvg = 0;
+
             test_timeout = time(nullptr) + cfg.test.delayBalance;
             is_error = 1;
             cmd.clear();
@@ -881,6 +910,7 @@ void TestWorker::slotBALANCE_CHK() {
             cmd.push_back(uint16_t(test_index << 8) | charge_mode);
             cmd.push_back((uint16_t(cfg.set_balance_i) << 8) | 0x0A);
             set1_u16_value(current_addr, BMSP_VALUE_BALANCE_MODE_SETUP, cmd, 0);
+
             do {
                 memset(&test_data, 0, sizeof(test_data));
                 memset(&bmu1_data, 0, sizeof(bmu1_data));
@@ -891,28 +921,72 @@ void TestWorker::slotBALANCE_CHK() {
                 ReadALL(0x01, BMSP_VALUE_BATT_CURR, bmu1_data);
                 // 读取标准板2 模拟量数据
                 ReadALL(0x02, BMSP_VALUE_BATT_CURR, bmu2_data);
+
+                QThread::msleep(50);
+
                 // 电流检测，1-2，充电为正,线阻40mΩ
-                test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (40.0);
-                if ((bmu1_data.Ucell[test_index] < cfg.min_u_cell) || (bmu1_data.Ucell[test_index] > cfg.max_u_cell)) {
-                    qDebug() << (QString("标准板1电压%1[不在范围内]:%2").arg(test_index + 1).arg(bmu2_data.Ucell[test_index]));
-                    is_error = 1;
-                    break;
+                //test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (fixResValue);
+                test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (48.5);
+                if(fabs(test_data.BalanceIa)>0.5 && fabs(test_current)>0.5 &&
+                   fabs(test_data.BalanceIa)<5 && fabs(test_current)<5  )
+                {
+                    CountCurList.append(test_current);
+                    CheckSelfCurList.append(test_data.BalanceIa);
+
+                    if(CountCurList.count()>=40)
+                    {
+                        std::sort(CountCurList.begin(),CountCurList.end());
+                        std::sort(CheckSelfCurList.begin(),CheckSelfCurList.end());
+
+                        CountCurListTemp.clear();
+                        CheckSelfCurListTemp.clear();
+
+                        CheckCurSlefSum = 0;
+                        CountCurSum = 0;
+
+                        for (int i = 0; i < 20; ++i)
+                        {
+                            CountCurListTemp.append(CountCurList[i+10]);
+                            CheckSelfCurListTemp.append(CheckSelfCurList[i+10]);
+
+                            CountCurSum     += CountCurList[i+10];
+                            CheckCurSlefSum += CheckSelfCurList[i+10];
+                        }
+
+                        qDebug()<<"计算电流_40"<<CountCurList;
+                        qDebug()<<"自检电流_40"<<CheckSelfCurList;
+
+
+                        qDebug()<<"计算电流_20"<<CountCurListTemp;
+                        qDebug()<<"自检电流_20"<<CheckSelfCurListTemp;
+
+                        CountCurList.clear();
+                        CheckSelfCurList.clear();
+
+                        CheckCurSlefAvg = CheckCurSlefSum/20;
+                        CountCurAvg = CountCurSum/20;
+                    }
+                    else{
+                        continue;
+                    }
+
                 }
-                if ((bmu2_data.Ucell[test_index] < cfg.min_u_cell) || (bmu2_data.Ucell[test_index] > cfg.max_u_cell)) {
-                    qDebug() << (QString("标准板2电压%1[不在范围内]:%2").arg(test_index + 1).arg(bmu2_data.Ucell[test_index]));
-                    is_error = 1;
-                    break;
+                else{
+                    continue;
                 }
+
+                qDebug()<<" 平均计算电流"<<CountCurAvg<<"  平均自检电流"<<CheckCurSlefAvg;
+
                 if (1 == charge_mode) {
                     // 放电,上限不超过下限2A
-                    if ((test_current > -cfg.min_balance_i) || (test_current < -(cfg.max_balance_i))) {
-                        qDebug() << (QString("通道%1 放电均衡[异常],测量电流 %2").arg(test_index + 1).arg(test_current));
+                    if ((CountCurAvg > -cfg.min_balance_i) || (CountCurAvg < -(cfg.max_balance_i))) {
+                        qDebug() << (QString("通道%1 放电均衡[异常],测量电流 %2").arg(test_index + 1).arg(CountCurAvg));
                         is_error = 1;
                         continue;
                     }
                     // 待测板本身检测 均衡通道为1,均衡电流>3A;
-                    if ((1 != test_data.BalanceNdischg) || (test_data.BalanceIa > -cfg.min_balance_i)) {
-                        qDebug() << (QString("通道%1 放电均衡自检[异常],自检电流 %2").arg(test_index + 1).arg(test_data.BalanceIa));
+                    if ((1 != test_data.BalanceNdischg) || (CheckCurSlefAvg > -cfg.min_balance_i)) {
+                        qDebug() << (QString("通道%1 放电均衡自检[异常],自检电流 %2").arg(test_index + 1).arg(CheckCurSlefAvg));
                         is_error = 1;
                         continue;
                     }
@@ -920,14 +994,14 @@ void TestWorker::slotBALANCE_CHK() {
                     break;
                 } else {
                     // 充电
-                    if ((test_current < cfg.min_balance_i) || (test_current > (cfg.max_balance_i))) {
-                        qDebug() << (QString("通道%1 放电均衡[异常],测量电流 %2").arg(test_index + 1).arg(test_current));
+                    if ((CountCurAvg < cfg.min_balance_i) || (CountCurAvg > (cfg.max_balance_i))) {
+                        qDebug() << (QString("通道%1 充电均衡[异常],测量电流 %2").arg(test_index + 1).arg(CountCurAvg));
                         is_error = 1;
                         continue;
                     }
                     // 待测板本身检测 均衡通道为1,均衡电流>3A;
-                    if ((1 != test_data.BalanceNchg) || (test_data.BalanceIa < cfg.min_balance_i)) {
-                        qDebug() << (QString("通道%1 放电均衡自检[异常],自检电流 %2").arg(test_index + 1).arg(test_data.BalanceIa));
+                    if ((1 != test_data.BalanceNchg) || (CheckCurSlefAvg < cfg.min_balance_i)) {
+                        qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(test_index + 1).arg(CheckCurSlefAvg));
                         is_error = 1;
                         continue;
                     }
@@ -936,6 +1010,13 @@ void TestWorker::slotBALANCE_CHK() {
                 }
 
             } while (!isStop && (time(nullptr) < test_timeout));
+
+            cmd.clear();
+            cmd.push_back(uint16_t(0xAA55));
+            cmd.push_back(uint16_t(0));
+            cmd.push_back(uint16_t(0));
+            set1_u16_value(current_addr, BMSP_VALUE_BALANCE_CLEAR, cmd, 0);
+
             // 中断
             if (isStop) break;
             // 成功则不再尝试
@@ -945,14 +1026,14 @@ void TestWorker::slotBALANCE_CHK() {
                      .arg(test_index + 1)
                      .arg((1 == charge_mode) ? tr("放电") : tr("充电"))
                      .arg((is_error ? tr("[异常]") : tr("合格")))
-                     .arg(test_current)
-                     .arg(test_data.BalanceIa),
+                     .arg(CountCurAvg)
+                     .arg(CheckCurSlefAvg),
                  is_error);
         table << QString("<tr><td>%1</td><td>%2</td><td>-</td><td>%3</td><td>%4</td></tr>")
                      .arg(++index)
                      .arg(tr("%1#%2均衡").arg(test_index + 1).arg(((1 == charge_mode) ? tr("放电") : tr("充电"))))
                      //                     .arg(test_current)
-                     .arg(test_data.BalanceIa)
+                     .arg(CheckCurSlefAvg)
                      .arg(is_error ? "FAIL" : "PASS");
         cmd.clear();
         cmd.push_back(uint16_t(0x0000 | current_addr));

@@ -6,3 +6,4 @@ output
 /bmuTest/debug
 build-bmuTest-Desktop_x86_windows_msvc2019_pe_64bit-Release
 /bmuTest/msvc_make.bat
+/bmuTest/.qtc_clangd
