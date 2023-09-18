@@ -34,6 +34,7 @@ class frmSettings : public QDialog {
             int delayFlash;
             int delayAct;
             int delayBalance;
+            double resFixValue;
         } test;
         int type;
         int n_cell;

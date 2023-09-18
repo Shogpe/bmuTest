@@ -78,7 +78,6 @@ class TestWorker : public QObject {
     QString current_ver;
     uint8_t current_vol_num;   // 当前电压数量
     uint8_t current_temp_num;  // 当前温度数量
-    double  fixResValue = 40;   // 修正电阻
 
     QElapsedTimer timecost;
     //

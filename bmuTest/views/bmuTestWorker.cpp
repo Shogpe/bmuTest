@@ -926,7 +926,11 @@ void TestWorker::slotBALANCE_CHK() {
 
                 // 电流检测，1-2，充电为正,线阻40mΩ
                 //test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (fixResValue);
-                test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (48.5);
+                //test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (48.5);
+                test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (cfg.test.resFixValue);
+
+
+
                 if(fabs(test_data.BalanceIa)>0.5 && fabs(test_current)>0.5 &&
                    fabs(test_data.BalanceIa)<5 && fabs(test_current)<5  )
                 {
@@ -1210,6 +1214,7 @@ void TestWorker::startTest() {
 }
 void TestWorker::doTest(int state) {
     qDebug() << "do" << state;
+    qDebug()<<"cfg.test.resFixValue:"<<cfg.test.resFixValue;
     if (isStop) state = TestWorker::T_IDLE;
     switch (state) {
         case TestWorker::T_INIT: {

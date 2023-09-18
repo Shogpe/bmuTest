@@ -36,7 +36,6 @@ public:
     QPushButton *pb_debug;
     QCheckBox *cbFlash;
     QSpacerItem *horizontalSpacer;
-    QLineEdit *le_ResFix;
     QPushButton *btnReadCPUID;
     QPushButton *btnSetting;
     QHBoxLayout *horizontalLayout_2;
@@ -91,11 +90,6 @@ public:
         horizontalSpacer = new QSpacerItem(40, 20, QSizePolicy::Expanding, QSizePolicy::Minimum);
 
         horizontalLayout->addItem(horizontalSpacer);
-
-        le_ResFix = new QLineEdit(bmuTest);
-        le_ResFix->setObjectName(QString::fromUtf8("le_ResFix"));
-
-        horizontalLayout->addWidget(le_ResFix);
 
         btnReadCPUID = new QPushButton(bmuTest);
         btnReadCPUID->setObjectName(QString::fromUtf8("btnReadCPUID"));
@@ -205,7 +199,6 @@ public:
         cbAutoStart->setText(QCoreApplication::translate("bmuTest", "\350\207\252\345\212\250\345\274\200\345\247\213\346\265\213\350\257\225", nullptr));
         pb_debug->setText(QCoreApplication::translate("bmuTest", "\350\260\203\350\257\225", nullptr));
         cbFlash->setText(QCoreApplication::translate("bmuTest", "\347\203\247\345\275\225", nullptr));
-        le_ResFix->setText(QCoreApplication::translate("bmuTest", "40", nullptr));
         btnReadCPUID->setText(QCoreApplication::translate("bmuTest", "\350\257\273\345\217\226CPUID", nullptr));
         btnSetting->setText(QCoreApplication::translate("bmuTest", "\350\256\276\347\275\256", nullptr));
         btnStart->setText(QCoreApplication::translate("bmuTest", "\345\274\200\345\247\213\346\265\213\350\257\225", nullptr));

@@ -72,6 +72,8 @@ public:
     QSpinBox *delayFlash;
     QSpinBox *delayAct;
     QLabel *label_25;
+    QLabel *label_26;
+    QDoubleSpinBox *fixRes;
     QGroupBox *cluster;
     QVBoxLayout *verticalLayout_5;
     QGridLayout *gridLayout_2;
@@ -166,7 +168,7 @@ public:
         scrollSettings->setWidgetResizable(true);
         scrollAreaWidgetContents = new QWidget();
         scrollAreaWidgetContents->setObjectName(QString::fromUtf8("scrollAreaWidgetContents"));
-        scrollAreaWidgetContents->setGeometry(QRect(0, 0, 429, 777));
+        scrollAreaWidgetContents->setGeometry(QRect(0, -104, 426, 721));
         verticalLayout_4 = new QVBoxLayout(scrollAreaWidgetContents);
         verticalLayout_4->setObjectName(QString::fromUtf8("verticalLayout_4"));
         grpConnection = new QGroupBox(scrollAreaWidgetContents);
@@ -345,6 +347,21 @@ public:
         label_25->setObjectName(QString::fromUtf8("label_25"));
 
         gridLayout_4->addWidget(label_25, 0, 3, 1, 1);
+
+        label_26 = new QLabel(cluster_2);
+        label_26->setObjectName(QString::fromUtf8("label_26"));
+
+        gridLayout_4->addWidget(label_26, 1, 3, 1, 1);
+
+        fixRes = new QDoubleSpinBox(cluster_2);
+        fixRes->setObjectName(QString::fromUtf8("fixRes"));
+        fixRes->setFont(font);
+        fixRes->setAlignment(Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter);
+        fixRes->setButtonSymbols(QAbstractSpinBox::NoButtons);
+        fixRes->setMaximum(1000.000000000000000);
+        fixRes->setValue(48.500000000000000);
+
+        gridLayout_4->addWidget(fixRes, 1, 4, 1, 1);
 
 
         verticalLayout_6->addLayout(gridLayout_4);
@@ -678,6 +695,7 @@ public:
         label_24->setText(QCoreApplication::translate("frmSettings", "\347\203\247\345\275\225\345\273\266\350\277\237(s)", nullptr));
         label_22->setText(QCoreApplication::translate("frmSettings", "\346\223\215\344\275\234\347\255\211\345\276\205(s)", nullptr));
         label_25->setText(QCoreApplication::translate("frmSettings", "\345\235\207\350\241\241\350\266\205\346\227\266(s)", nullptr));
+        label_26->setText(QCoreApplication::translate("frmSettings", "\345\206\205\351\230\273(m\316\251)", nullptr));
         cluster->setTitle(QCoreApplication::translate("frmSettings", "PACK\345\217\202\346\225\260", nullptr));
         label_10->setText(QCoreApplication::translate("frmSettings", "\347\224\265\345\216\213\344\270\213\351\231\220(V)", nullptr));
         label_14->setText(QCoreApplication::translate("frmSettings", "\350\257\257\345\267\256\351\231\220\345\200\274(V)", nullptr));

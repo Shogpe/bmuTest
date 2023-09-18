@@ -34,6 +34,7 @@ int frmSettings::load_config(Setting& cfg) {
     cfg.test.delayFlash = settings->value("test/delayFlash", 10).toInt();
     cfg.test.delayAct = settings->value("test/delayAct", 10).toInt();
     cfg.test.delayBalance = settings->value("test/delayBalance", 10).toInt();
+    cfg.test.resFixValue = settings->value("test/fixRValue", 48.5).toDouble();
 
     cfg.n_cell = settings->value("cluster/n_cell", "16").toInt();
     cfg.t_cell = settings->value("cluster/t_cell", "6").toInt();
@@ -68,6 +69,8 @@ int frmSettings::save_config(Setting& cfg) {
     settings->setValue("test/delayAct", cfg.test.delayAct);
     settings->setValue("test/delayBalance", cfg.test.delayBalance);
     settings->setValue("test/bmuHwVer", cfg.test.bmuHwVer);
+    settings->setValue("test/fixRValue", cfg.test.resFixValue);
+
     settings->setValue("cluster/n_cell", cfg.n_cell);
     settings->setValue("cluster/t_cell", cfg.t_cell);
     settings->setValue("cluster/max_u", cfg.max_u_cluster);
@@ -102,8 +105,10 @@ int frmSettings::save_config() {
 
     settings->setValue("test/delayFlash", ui->delayFlash->value());
     settings->setValue("test/delayAct", ui->delayAct->value());
-    settings->setValue("test/delayBalance", ui->delayBalance->value());
+    settings->setValue("test/delayBalance", ui->delayBalance->value());   
     settings->setValue("test/bmuHwVer", ui->bmuHwVer->currentText());
+    settings->setValue("test/fixRValue", ui->fixRes->value());
+
     //参数
     settings->setValue("cluster/n_cell", ui->n_cell->value());
     settings->setValue("cluster/t_cell", ui->t_cell->value());
@@ -140,6 +145,7 @@ int frmSettings::load_ui() {
     ui->delayAct->setValue(config.test.delayAct);
     ui->delayBalance->setValue(config.test.delayBalance);
     ui->ledit_binDir->setText(config.binDir);
+    ui->fixRes->setValue(config.test.resFixValue);
 
     //参数
     ui->n_cell->setValue(config.n_cell);
