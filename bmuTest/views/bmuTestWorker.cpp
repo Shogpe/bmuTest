@@ -1,11 +1,11 @@
 #include "bmuTestWorker.h"
+#include <qthread.h>
 #include <QDebug>
 #include <QMenu>
 #include <QMetaType>
 #include <QSettings>
 #include <QShortcut>
 #include <Qlist>
-#include <qthread.h>
 #include "can_protocol.h"
 #include "config.h"
 #include "mustache.h"
@@ -20,19 +20,6 @@
 TestWorker::TestWorker(QObject* parent) {
     Q_UNUSED(parent)
     m_can = new ECanClass();
-
-    QString dir_str = "report";
-    // 检查目录是否存在，若不存在则新建
-    QDir dir;
-    if (!dir.exists(dir_str)) {
-        bool res = dir.mkpath(dir_str);
-        qDebug() << "new dir:" << res;
-    }
-    //    dir_str = "report_err";
-    //    if (!dir.exists(dir_str)) {
-    //        bool res = dir.mkpath(dir_str);
-    //        qDebug() << "new dir:" << res;
-    //    }
 }
 TestWorker::~TestWorker() {
     if (m_can) delete m_can;
@@ -102,14 +89,11 @@ int TestWorker::gen_report() {
     Mustache::Renderer renderer;
     Mustache::QtVariantContext context(data);
     // 读取模板
-    QFile templ_file;//("data/template.html");
+    QFile templ_file;  //("data/template.html");
     QString locale = myHelper::GetAppValue("locale", "zh_TW").toString();
-    if(locale == "zh_TW")
-    {
+    if (locale == "zh_TW") {
         templ_file.setFileName("data/template_zh_TW.html");
-    }
-    else
-    {
+    } else {
         templ_file.setFileName("data/template.html");
     }
 
@@ -134,7 +118,14 @@ int TestWorker::gen_report() {
             this->sn = cpuids.toHex();
         }
     }
-    QString fileBaseName = (is_error ? "report/[FAILED]" : "report/") + this->sn;
+    QString pathBase = QString("report/%1/%2").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd"), is_error ? tr("Unqualified") : tr("Qualified"));
+    // 检查目录是否存在，若不存在则新建
+    QDir dir;
+    if (!dir.exists(pathBase)) {
+        bool res = dir.mkpath(pathBase);
+        qDebug() << "new dir:" << pathBase << res;
+    }
+    QString fileBaseName = QString("%1/%2%3").arg(pathBase, is_error ? "[FAILED]" : "", this->sn);
     QString fileName;
     do {
         if (0 == i) {
@@ -280,15 +271,15 @@ QString TestWorker::get_version(uint8_t addr) {
                 Packet_Typedef CanPacket;
                 dv_BMSProtocol.packet_unpack(&msg, &CanPacket);
                 if (CanPacket.u16ValueType == BMSP_VALUE_BMU_VERSION) {
-                    //uint32_t ver = pu8ToU32(&CanPacket.u8Data[2]);
+                    // uint32_t ver = pu8ToU32(&CanPacket.u8Data[2]);
 
-                    //version =
-                    //    QString("%1,%2").arg(QString::number(pu8ToU16(&CanPacket.u8Data[0]), 16).toUpper()).arg(myHelper::IntegerToHexString(ver).toUpper());
+                    // version =
+                    //     QString("%1,%2").arg(QString::number(pu8ToU16(&CanPacket.u8Data[0]), 16).toUpper()).arg(myHelper::IntegerToHexString(ver).toUpper());
 
-                    QString bigpv   = QString::number(CanPacket.u8Data[2], 10).rightJustified(2,'0');
-                    QString smallpv = QString::number(CanPacket.u8Data[3], 10).rightJustified(2,'0');
-                    QString bigsv   = QString::number(CanPacket.u8Data[4], 10).rightJustified(2,'0');
-                    QString smallsv = QString::number(CanPacket.u8Data[5], 10).rightJustified(2,'0');
+                    QString bigpv = QString::number(CanPacket.u8Data[2], 10).rightJustified(2, '0');
+                    QString smallpv = QString::number(CanPacket.u8Data[3], 10).rightJustified(2, '0');
+                    QString bigsv = QString::number(CanPacket.u8Data[4], 10).rightJustified(2, '0');
+                    QString smallsv = QString::number(CanPacket.u8Data[5], 10).rightJustified(2, '0');
 
                     version = bigpv + "." + smallpv + "." + bigsv + "." + smallsv;
                 }
@@ -659,7 +650,7 @@ void TestWorker::slotInit(QString serial_no) {
 int TestWorker::slotFlash() {
     is_error = 0;
     if (cfg.test.autoFlash) {
-        if(QFile::exists(cfg.binDir)){
+        if (QFile::exists(cfg.binDir)) {
             if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids)) {
                 is_error = 1;
                 msg_send(tr("烧录出错!!!"), is_error);
@@ -667,7 +658,7 @@ int TestWorker::slotFlash() {
                 msg_send(tr("完成，等待启动..."));
                 myHelper::Sleep(2 * 1000);
             }
-        }else{
+        } else {
             is_error = 1;
             msg_send(tr("烧录文件不存在!!!"), is_error);
         }
@@ -858,11 +849,11 @@ int TestWorker::slotEnvCheck() {
 void TestWorker::slotBALANCE_CHK() {
     is_error = 1;
     int index = table.size();
-    QList<double>CountCurList;
-    QList<double>CheckSelfCurList;
+    QList<double> CountCurList;
+    QList<double> CheckSelfCurList;
 
-    QList<double>CountCurListTemp;
-    QList<double>CheckSelfCurListTemp;
+    QList<double> CountCurListTemp;
+    QList<double> CheckSelfCurListTemp;
 
     double CheckCurSlefSum = 0;
     double CountCurSum = 0;
@@ -870,21 +861,17 @@ void TestWorker::slotBALANCE_CHK() {
     double CheckCurSlefAvg = 0;
     double CountCurAvg = 0;
 
-
     // 发送均衡指令 -> 读取标准板1 模拟量数据 -> 读取标准板2 模拟量数据 -> 二者电压比较是否在合格范围
     for (int i = 0; i < current_vol_num * 2; i++) {
         time_t test_timeout = time(nullptr) + cfg.test.delayBalance;
         std::vector<uint16_t> cmd;
         uint8_t test_index = i / 2;
 
-        uint8_t charge_mode = (i % 2) ?1:2;  // 1:放 2:充
-
+        uint8_t charge_mode = (i % 2) ? 1 : 2;  // 1:放 2:充
 
         msg_send(tr("通道%1 %2均衡测试开始...").arg(test_index + 1).arg(charge_mode == 1 ? tr("放电") : tr("充电")));
         int cnt = cfg.cnt_balance;
         double test_current = 0;
-
-
 
         do {
             qDebug() << "cnt" << cnt;
@@ -925,22 +912,17 @@ void TestWorker::slotBALANCE_CHK() {
                 QThread::msleep(50);
 
                 // 电流检测，1-2，充电为正,线阻40mΩ
-                //test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (fixResValue);
-                //test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (48.5);
+                // test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (fixResValue);
+                // test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (48.5);
                 test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (cfg.test.resFixValue);
 
-
-
-                if(fabs(test_data.BalanceIa)>0.5 && fabs(test_current)>0.5 &&
-                   fabs(test_data.BalanceIa)<5 && fabs(test_current)<5  )
-                {
+                if (fabs(test_data.BalanceIa) > 0.5 && fabs(test_current) > 0.5 && fabs(test_data.BalanceIa) < 5 && fabs(test_current) < 5) {
                     CountCurList.append(test_current);
                     CheckSelfCurList.append(test_data.BalanceIa);
 
-                    if(CountCurList.count()>=40)
-                    {
-                        std::sort(CountCurList.begin(),CountCurList.end());
-                        std::sort(CheckSelfCurList.begin(),CheckSelfCurList.end());
+                    if (CountCurList.count() >= 40) {
+                        std::sort(CountCurList.begin(), CountCurList.end());
+                        std::sort(CheckSelfCurList.begin(), CheckSelfCurList.end());
 
                         CountCurListTemp.clear();
                         CheckSelfCurListTemp.clear();
@@ -948,38 +930,34 @@ void TestWorker::slotBALANCE_CHK() {
                         CheckCurSlefSum = 0;
                         CountCurSum = 0;
 
-                        for (int i = 0; i < 20; ++i)
-                        {
-                            CountCurListTemp.append(CountCurList[i+10]);
-                            CheckSelfCurListTemp.append(CheckSelfCurList[i+10]);
+                        for (int i = 0; i < 20; ++i) {
+                            CountCurListTemp.append(CountCurList[i + 10]);
+                            CheckSelfCurListTemp.append(CheckSelfCurList[i + 10]);
 
-                            CountCurSum     += CountCurList[i+10];
-                            CheckCurSlefSum += CheckSelfCurList[i+10];
+                            CountCurSum += CountCurList[i + 10];
+                            CheckCurSlefSum += CheckSelfCurList[i + 10];
                         }
 
-                        qDebug()<<"计算电流_40"<<CountCurList;
-                        qDebug()<<"自检电流_40"<<CheckSelfCurList;
+                        qDebug() << "计算电流_40" << CountCurList;
+                        qDebug() << "自检电流_40" << CheckSelfCurList;
 
-
-                        qDebug()<<"计算电流_20"<<CountCurListTemp;
-                        qDebug()<<"自检电流_20"<<CheckSelfCurListTemp;
+                        qDebug() << "计算电流_20" << CountCurListTemp;
+                        qDebug() << "自检电流_20" << CheckSelfCurListTemp;
 
                         CountCurList.clear();
                         CheckSelfCurList.clear();
 
-                        CheckCurSlefAvg = CheckCurSlefSum/20;
-                        CountCurAvg = CountCurSum/20;
-                    }
-                    else{
+                        CheckCurSlefAvg = CheckCurSlefSum / 20;
+                        CountCurAvg = CountCurSum / 20;
+                    } else {
                         continue;
                     }
 
-                }
-                else{
+                } else {
                     continue;
                 }
 
-                qDebug()<<" 平均计算电流"<<CountCurAvg<<"  平均自检电流"<<CheckCurSlefAvg;
+                qDebug() << " 平均计算电流" << CountCurAvg << "  平均自检电流" << CheckCurSlefAvg;
 
                 if (1 == charge_mode) {
                     // 放电,上限不超过下限2A
@@ -1097,12 +1075,12 @@ void TestWorker::slotIO_CHK() {
          * 3.控制风扇关闭，读取状态
          */
         int index = table.size();
-        //memset(&test_data, 0, sizeof(test_data));
-        //ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+        // memset(&test_data, 0, sizeof(test_data));
+        // ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
         init_status = (test_data.Status >> 2) & 0x3;
         uint8_t target_status = (~init_status) & 0x3;
-        qDebug()<< tr("init_status %1 test_data.Status %2 target_status %3").arg(init_status,2,16).arg(test_data.Status,4,16).arg(target_status,2,16);
-        //qDebug() << "目标状态：" << QString::number(target_status, 16);
+        qDebug() << tr("init_status %1 test_data.Status %2 target_status %3").arg(init_status, 2, 16).arg(test_data.Status, 4, 16).arg(target_status, 2, 16);
+        // qDebug() << "目标状态：" << QString::number(target_status, 16);
         const int wait = cfg.test.delayAct;
         time_t test_timeout = time(nullptr) + wait;
 
@@ -1131,10 +1109,10 @@ void TestWorker::slotIO_CHK() {
             ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
 
             this->current_status = (test_data.Status >> 2) & 0x3;
-            //qDebug()<< tr("current_status %1 test_data.Status %2").arg(current_status,4,16).arg(test_data.Status,4,16);
+            // qDebug()<< tr("current_status %1 test_data.Status %2").arg(current_status,4,16).arg(test_data.Status,4,16);
 
             emit update_data(4, this->current_status, test_timeout - time(nullptr));
-            //qDebug()<< tr("current_status %1 test_data.Status %2").arg(current_status,4,16).arg(test_data.Status,4,16);
+            // qDebug()<< tr("current_status %1 test_data.Status %2").arg(current_status,4,16).arg(test_data.Status,4,16);
             if (this->current_status == target_status) {
                 is_error = 0;
                 break;
@@ -1214,7 +1192,7 @@ void TestWorker::startTest() {
 }
 void TestWorker::doTest(int state) {
     qDebug() << "do" << state;
-    qDebug()<<"cfg.test.resFixValue:"<<cfg.test.resFixValue;
+    qDebug() << "cfg.test.resFixValue:" << cfg.test.resFixValue;
     if (isStop) state = TestWorker::T_IDLE;
     switch (state) {
         case TestWorker::T_INIT: {
