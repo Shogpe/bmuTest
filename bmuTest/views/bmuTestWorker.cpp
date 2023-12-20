@@ -861,6 +861,8 @@ void TestWorker::slotBALANCE_CHK() {
     double CheckCurSlefAvg = 0;
     double CountCurAvg = 0;
 
+    uint16_t FilterNum = 20;
+
     // 发送均衡指令 -> 读取标准板1 模拟量数据 -> 读取标准板2 模拟量数据 -> 二者电压比较是否在合格范围
     for (int i = 0; i < current_vol_num * 2; i++) {
         time_t test_timeout = time(nullptr) + cfg.test.delayBalance;
@@ -920,7 +922,7 @@ void TestWorker::slotBALANCE_CHK() {
                     CountCurList.append(test_current);
                     CheckSelfCurList.append(test_data.BalanceIa);
 
-                    if (CountCurList.count() >= 40) {
+                    if (CountCurList.count() >= FilterNum) {
                         std::sort(CountCurList.begin(), CountCurList.end());
                         std::sort(CheckSelfCurList.begin(), CheckSelfCurList.end());
 
@@ -930,12 +932,12 @@ void TestWorker::slotBALANCE_CHK() {
                         CheckCurSlefSum = 0;
                         CountCurSum = 0;
 
-                        for (int i = 0; i < 20; ++i) {
-                            CountCurListTemp.append(CountCurList[i + 10]);
-                            CheckSelfCurListTemp.append(CheckSelfCurList[i + 10]);
+                        for (int i = 0; i < (FilterNum/2); ++i) {
+                            CountCurListTemp.append(CountCurList[i + (FilterNum/4)]);
+                            CheckSelfCurListTemp.append(CheckSelfCurList[i + (FilterNum/4)]);
 
-                            CountCurSum += CountCurList[i + 10];
-                            CheckCurSlefSum += CheckSelfCurList[i + 10];
+                            CountCurSum += CountCurList[i + (FilterNum/4)];
+                            CheckCurSlefSum += CheckSelfCurList[i + (FilterNum/4)];
                         }
 
                         qDebug() << "计算电流_40" << CountCurList;
@@ -947,8 +949,8 @@ void TestWorker::slotBALANCE_CHK() {
                         CountCurList.clear();
                         CheckSelfCurList.clear();
 
-                        CheckCurSlefAvg = CheckCurSlefSum / 20;
-                        CountCurAvg = CountCurSum / 20;
+                        CheckCurSlefAvg = CheckCurSlefSum / (FilterNum/2);
+                        CountCurAvg = CountCurSum / (FilterNum/2);
                     } else {
                         continue;
                     }
