@@ -71,7 +71,7 @@ QGroupBox {
         <property name="geometry">
          <rect>
           <x>0</x>
-          <y>-104</y>
+          <y>-321</y>
           <width>426</width>
           <height>721</height>
          </rect>
@@ -602,6 +602,9 @@ QGroupBox {
                 </property>
                 <property name="buttonSymbols">
                  <enum>QAbstractSpinBox::NoButtons</enum>
+                </property>
+                <property name="decimals">
+                 <number>3</number>
                 </property>
                </widget>
               </item>

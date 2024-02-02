@@ -47,7 +47,7 @@ typedef struct {
 #define SYS_MAX_BmuNum       60  //最大支持60个
 #define SYS_MAX_CANxBmuNum   30  //每个CAN最大支持数(CAN2起始序号)
 #define SYS_MAX_BMU_CellNum  16  //最大单体个数
-#define SYS_MAX_BMU_PackTNum 8   //最大模组温度个数
+#define SYS_MAX_BMU_PackTNum 12   //最大模组温度个数
 #define SYS_MAX_BMU_PoleTNum 4   //最大极柱温度个数
 #define SYS_MAX_BMU_TempNum  (SYS_MAX_BMU_PackTNum + SYS_MAX_BMU_PoleTNum)
 class TestWorker : public QObject {
