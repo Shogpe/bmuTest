@@ -1,4 +1,4 @@
-#include "bmuTest.h"
+﻿#include "bmuTest.h"
 #include <QDebug>
 #include <QMenu>
 #include <QMetaType>

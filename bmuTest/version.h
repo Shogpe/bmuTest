@@ -1,4 +1,4 @@
-#ifndef VERSION_H
+﻿#ifndef VERSION_H
 #define VERSION_H
 
 #define VER_PRODUCTVERSION     1, 0, 2, 9

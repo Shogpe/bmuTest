@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <QLibrary>
 #include "JLink_Types.h"
 
@@ -21,9 +21,10 @@ class JLink_Driver {
         STM32L1,
         STM32L4,
         STM32H7,
+        STM32G0,
     } MCUTypedef;
 
-    uint32_t idAddr[10] = {0x1FFFF7AC,  /*STM32F0唯一ID起始地址*/
+    uint32_t idAddr[11] = {0x1FFFF7AC,  /*STM32F0唯一ID起始地址*/
                          0x1FFFF7E8,  /*STM32F1唯一ID起始地址*/
                          0x1FFF7A10,  /*STM32F2唯一ID起始地址*/
                          0x1FFFF7AC,  /*STM32F3唯一ID起始地址*/
@@ -32,7 +33,8 @@ class JLink_Driver {
                          0x1FF80050,  /*STM32L0唯一ID起始地址*/
                          0x1FF80050,  /*STM32L1唯一ID起始地址*/
                          0x1FFF7590,  /*STM32L4唯一ID起始地址*/
-                         0x1FF0F420}; /*STM32H7唯一ID起始地址*/
+                         0x1FF0F420, /*STM32H7唯一ID起始地址*/
+                         0x1FFF7590}; /*STM32G0唯一ID起始地址*/
    public:
     JLink_Driver();
     ~JLink_Driver();

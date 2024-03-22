@@ -1,4 +1,4 @@
-/*******************************************************************************
+﻿/*******************************************************************************
 *         Copyright(c) 2017-2018, GreenPower Technology Co., Ltd.
 *                        ALL RIGHTS RESERVED
 *
@@ -65,6 +65,7 @@
 ********************************************************************************
 */
 #define BMS_CAN_ADDR 0xF0
+
 
 /*
 ********************************************************************************
@@ -133,6 +134,139 @@
 #define BMSP_VALUE_READ_ADDR_TRIGGER   0xFE0  //广播读取编码+地址
 #define BMSP_VALUE_CODE_UPDATE_TRIGGER 0xFDD  //触发升级控制
 
+
+/*
+********************************************************************************
+*                              并充和液冷相关
+********************************************************************************
+*/
+#define BMSP_MSG_PACK_SUMMARY_INFO_1            0x00    //PACK概要信息1
+#define BMSP_MSG_PACK_SUMMARY_INFO_2            0x01    //PACK概要信息2
+
+#define BMSP_MSG_CELL_SUMMARY_INFO              0x02    //单体概要信息
+
+#define BMSP_MSG_TEMP_SUMMARY_INFO              0x03    //温度概要信息
+
+#define BMSP_MSG_BALANCE_SUMMARY_STATUS_1       0x08    //均衡概要状态信息1
+#define BMSP_MSG_BALANCE_SUMMARY_STATUS_2       0x09    //均衡概要状态信息2
+#define BMSP_MSG_BALANCE_SUMMARY_STATUS_3       0x0A    //均衡概要状态信息3
+#define BMSP_MSG_BALANCE_SUMMARY_STATUS_4       0x0B    //均衡概要状态信息4
+
+#define BMSP_MSG_V_CELL1_4                      0x10    //读取单体电池1-4电压
+#define BMSP_MSG_V_CELL5_8                      0x11    //读取单体电池5-8电压
+#define BMSP_MSG_V_CELL9_12                     0x12    //读取单体电池9-12电压
+#define BMSP_MSG_V_CELL13_16                    0x13    //读取单体电池13-16电压
+#define BMSP_MSG_V_CELL17_20                    0x14    //读取单体电池17-20电压
+#define BMSP_MSG_V_CELL21_24                    0x15    //读取单体电池21-24电压
+#define BMSP_MSG_V_CELL25_28                    0x16    //读取单体电池25-28电压
+#define BMSP_MSG_V_CELL29_32                    0x17    //读取单体电池29-32电压
+#define BMSP_MSG_V_CELL33_36                    0x18    //读取单体电池33-36电压
+#define BMSP_MSG_V_CELL37_40                    0x19    //读取单体电池37-40电压
+#define BMSP_MSG_V_CELL41_44                    0x1A    //读取单体电池41-44电压
+#define BMSP_MSG_V_CELL45_48                    0x1B    //读取单体电池45-48电压
+#define BMSP_MSG_V_CELL49_52                    0x1C    //读取单体电池49-52电压
+#define BMSP_MSG_V_CELL53_56                    0x1D    //读取单体电池53-56电压
+#define BMSP_MSG_V_CELL57_60                    0x1E    //读取单体电池57-60电压
+#define BMSP_MSG_V_CELL61_64                    0x1F    //读取单体电池61-64电压
+
+#define BMSP_MSG_TEMP1_4                        0x28    //读取电池包温度1-4
+#define BMSP_MSG_TEMP5_8                        0x29    //读取电池包温度5-8
+#define BMSP_MSG_TEMP9_12                       0x2A    //读取电池包温度9-12
+#define BMSP_MSG_TEMP13_16                      0x2B    //读取电池包温度13-16
+#define BMSP_MSG_TEMP17_20                      0x2C    //读取电池包温度17-20
+#define BMSP_MSG_TEMP21_24                      0x2D    //读取电池包温度21-24
+#define BMSP_MSG_TEMP25_28                      0x2E    //读取电池包温度25-28
+#define BMSP_MSG_TEMP29_32                      0x2F    //读取电池包温度29-32
+#define BMSP_MSG_TEMP33_36                      0x30    //读取电池包温度33-36
+#define BMSP_MSG_TEMP37_40                      0x31    //读取电池包温度37-40
+#define BMSP_MSG_TEMP41_44                      0x32    //读取电池包温度41-44
+#define BMSP_MSG_TEMP45_48                      0x33    //读取电池包温度45-48
+#define BMSP_MSG_TEMP49_52                      0x34    //读取电池包温度49-52
+#define BMSP_MSG_TEMP53_56                      0x35    //读取电池包温度53-56
+#define BMSP_MSG_TEMP57_60                      0x36    //读取电池包温度57-60
+#define BMSP_MSG_TEMP61_64                      0x37    //读取电池包温度61-64
+
+#define BMSP_MSG_CELL_CHG_CAP1_4                0x50    //读取单体电池充电电量1-4
+#define BMSP_MSG_CELL_CHG_CAP5_8                0x51    //读取单体电池充电电量5-8
+#define BMSP_MSG_CELL_CHG_CAP9_12               0x52    //读取单体电池充电电量9-12
+#define BMSP_MSG_CELL_CHG_CAP13_16              0x53    //读取单体电池充电电量13-16
+#define BMSP_MSG_CELL_CHG_CAP17_20              0x54    //读取单体电池充电电量17-20
+#define BMSP_MSG_CELL_CHG_CAP21_24              0x55    //读取单体电池充电电量21-24
+#define BMSP_MSG_CELL_CHG_CAP25_28              0x56    //读取单体电池充电电量25-28
+#define BMSP_MSG_CELL_CHG_CAP29_32              0x57    //读取单体电池充电电量29-32
+#define BMSP_MSG_CELL_CHG_CAP33_36              0x58    //读取单体电池充电电量33-36
+#define BMSP_MSG_CELL_CHG_CAP37_40              0x59    //读取单体电池充电电量37-40
+#define BMSP_MSG_CELL_CHG_CAP41_44              0x5A    //读取单体电池充电电量41-44
+#define BMSP_MSG_CELL_CHG_CAP45_48              0x5B    //读取单体电池充电电量45-48
+#define BMSP_MSG_CELL_CHG_CAP49_52              0x5C    //读取单体电池充电电量49-52
+#define BMSP_MSG_CELL_CHG_CAP53_56              0x5D    //读取单体电池充电电量53-56
+#define BMSP_MSG_CELL_CHG_CAP57_60              0x5E    //读取单体电池充电电量57-60
+#define BMSP_MSG_CELL_CHG_CAP61_64              0x5F    //读取单体电池充电电量61-64
+
+#define BMSP_MSG_CELL_DSG_CAP1_4                0x70    //读取单体电池放电电量1-4
+#define BMSP_MSG_CELL_DSG_CAP5_8                0x71    //读取单体电池放电电量5-8
+#define BMSP_MSG_CELL_DSG_CAP9_12               0x72    //读取单体电池放电电量9-12
+#define BMSP_MSG_CELL_DSG_CAP13_16              0x73    //读取单体电池放电电量13-16
+#define BMSP_MSG_CELL_DSG_CAP17_20              0x74    //读取单体电池放电电量17-20
+#define BMSP_MSG_CELL_DSG_CAP21_24              0x75    //读取单体电池放电电量21-24
+#define BMSP_MSG_CELL_DSG_CAP25_28              0x76    //读取单体电池放电电量25-28
+#define BMSP_MSG_CELL_DSG_CAP29_32              0x77    //读取单体电池放电电量29-32
+#define BMSP_MSG_CELL_DSG_CAP33_36              0x78    //读取单体电池放电电量33-36
+#define BMSP_MSG_CELL_DSG_CAP37_40              0x79    //读取单体电池放电电量37-40
+#define BMSP_MSG_CELL_DSG_CAP41_44              0x7A    //读取单体电池放电电量41-44
+#define BMSP_MSG_CELL_DSG_CAP45_48              0x7B    //读取单体电池放电电量45-48
+#define BMSP_MSG_CELL_DSG_CAP49_52              0x7C    //读取单体电池放电电量49-52
+#define BMSP_MSG_CELL_DSG_CAP53_56              0x7D    //读取单体电池放电电量53-56
+#define BMSP_MSG_CELL_DSG_CAP57_60              0x7E    //读取单体电池放电电量57-60
+#define BMSP_MSG_CELL_DSG_CAP61_64              0x7F    //读取单体电池放电电量61-64
+
+#define BMSP_MSG_BALANCE_STATUS                 0x40    //单体均衡状态
+#define BMSP_MSG_CELL_WIRE_STATUS               0x41    //采样线束状态
+#define BMSP_MSG_BMU_VERSION                    0x42    //读取BMU硬软件版本
+#define BMSP_MSG_GET_BMU_SN                     0x43    //读取BMU条码信息
+#define BMSP_MSG_BTL_VERSION                    0x44    //读取bootloader版本号
+
+//------------------------------------------------------------------------------------------
+//综合命令
+#define BMSP_MSG_GENERAL_CMD                    0xD0    //通用命令
+#define BMSP_MSG_SET_BALANCE_MODE               0xD3    //均衡模式设置
+#define BMSP_MSG_SET_BMU_SN                     0xD8    //写BMU条码信息
+
+#define BMSP_MSG_BMU_ADDR_CMD                   0xFE    //BMU CAN通信地址命令
+
+//控制命令
+#define BMSP_CMD_SET_CURR_INFO                  0xA1    //下发电池包总电流
+#define BMSP_CMD_SLEEP_MODE                     0xA2    //休眠模式
+#define BMSP_CMD_RESET_BMU_TRIGGER              0xA3    //复位BMU控制
+#define BMSP_CMD_CODE_UPDATE_TRIGGER            0xA4    //触发升级控制
+#define BMSP_CMD_CAN_ADDR_AUTO                  0xA5    //自动寻址
+#define BMSP_CMD_SW_ADDR_OPERATE                0xA6    //拨码地址操作
+
+//参数设置
+#define BMSP_CMD_SET_BALANCE_PARA               0xB1    //均衡参数设置
+#define BMSP_CMD_SET_COEFF_CELL_VOLT            0xB2    //校准单体电压
+#define BMSP_CMD_SET_COEFF_PACK_TEMP            0xB3    //校准温度
+#define BMSP_CMD_SYS_PARA_RESET_DEFAULT         0xB4    //系统配置参数恢复默认
+#define BMSP_CMD_COEFF_PARA_RESET_DEFAULT       0xB5    //校准参数恢复默认
+#define BMSP_CMD_BALANCE_PARA_RESET_DEFAULT     0xB6    //均衡参数恢复默认
+#define BMSP_CMD_SET_CAN_ADDR                   0xB7    //写当前BMUCAN通信地址
+
+//主动均衡相关
+#define BMSP_CMD_CLEAR_RUN_INFO                 0xC0    //清除运行统计信息
+#define BMSP_CMD_CLEAR_BAL_ERRO                 0xC1    //清除均衡通道故障
+#define BMSP_CMD_SET_COEFF_VP                   0xC2    //校准原边均衡母线电压
+#define BMSP_CMD_SET_COEFF_DCDC_VOLT            0xC3    //校准DC-DC电池电压
+#define BMSP_CMD_SET_COEFF_IP_ZERO              0xC4    //校准原边母线电流零点
+#define BMSP_CMD_SET_COEFF_POS_IP               0xC5    //校准原边母线正向电流
+#define BMSP_CMD_SET_COEFF_NEG_IP               0xC6    //校准原边母线负向电流
+#define BMSP_CMD_SET_COEFF_IB_ZERO              0xC7    //校准DC-DC电池电流零点
+
+//调试用信息
+#define BMSP_CMD_GET_CAN_ADDR                   0xC1    //广播获取BMU CAN通信地址
+
+//主动上传
+#define BMSP_MSG_UPLOAD_DATA                    0xFE    //BMU主动上传数据
+
 /*
 ********************************************************************************
 *                                 Error type
@@ -168,6 +302,18 @@ typedef struct {
     uint16_t u16ValueType;  //命令信息类型 4bit+8bit
     uint8_t u8Data[6];      //数据缓存区6字节
 } Packet_Typedef;
+
+typedef struct
+{
+    uint8_t idHeader;       //包括优先权P，默认110，扩展数据也EDP,默认0
+    uint8_t idNext;         //是否包含下一帧数据，1包含，0最后一帧
+    uint8_t idMsgType;      //帧标识
+    uint8_t idDstAddr;      //目的地址
+    uint8_t idSrcAddr;      //源地址
+
+    uint8_t u8Data[8];      //数据缓存区8字节
+} PacketA00_Typedef;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -177,6 +323,11 @@ typedef struct {
     uint8_t (*packet_pack)(can_message_t *, Packet_Typedef);
     bool (*packet_unpack)(can_message_t *, Packet_Typedef *);
 } BMSProtocol_TypeDef;
+
+typedef struct {
+    uint8_t (*packet_pack)(can_message_t *, PacketA00_Typedef);
+    bool (*packet_unpack)(can_message_t *, PacketA00_Typedef *);
+} BMSProtocolA00_TypeDef;
 
 /*******************************************************************************
  * 设置编译器的模拟(0 大端模式：高字节在前， 低字节在后；1 小端模式：低字节在前,
@@ -188,6 +339,7 @@ typedef struct {
  *				                      外部函数的声明
  ********************************************************************************/
 extern BMSProtocol_TypeDef dv_BMSProtocol;
+extern BMSProtocolA00_TypeDef dv_BMSProtocolA00;
 extern void Init_dv_BMSProtocol(void);
 #endif
 /*******************************************************************************

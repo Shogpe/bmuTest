@@ -1,4 +1,4 @@
-#ifndef TEST_WORKER_H
+﻿#ifndef TEST_WORKER_H
 #define TEST_WORKER_H
 
 #include <QDebug>
@@ -11,10 +11,10 @@
 #include "frmsettings.h"
 typedef struct {
     double Udc;
-    double Ucell[18];
+    double Ucell[64];
     double Tcell[12];
     double Tpole[2];
-    uint16_t Ubreak;
+    uint64_t Ubreak;
     double Trise;
     uint16_t TriseID;
     uint16_t Echg[18];
@@ -24,6 +24,7 @@ typedef struct {
     uint8_t BalanceNchg;  // 充电均衡通道数
     uint8_t BalanceNdischg;
     uint16_t BalanceStatus;
+    double BalIchA00[16];     //均衡电流
     double BalanceIa;     //均衡电流
     double Balance24;     //均衡24V电压
     uint16_t BalanceErr;  //均衡故障
@@ -46,7 +47,7 @@ typedef struct {
 //系统支持的最大BMU模拟量个数(用于存储长度定义)
 #define SYS_MAX_BmuNum       60  //最大支持60个
 #define SYS_MAX_CANxBmuNum   30  //每个CAN最大支持数(CAN2起始序号)
-#define SYS_MAX_BMU_CellNum  16  //最大单体个数
+#define SYS_MAX_BMU_CellNum  64  //最大单体个数
 #define SYS_MAX_BMU_PackTNum 12   //最大模组温度个数
 #define SYS_MAX_BMU_PoleTNum 4   //最大极柱温度个数
 #define SYS_MAX_BMU_TempNum  (SYS_MAX_BMU_PackTNum + SYS_MAX_BMU_PoleTNum)
@@ -97,6 +98,7 @@ class TestWorker : public QObject {
     BMU_DATA_T bmu2_data;
     bool ReadALL(uint8_t addr, uint16_t type, BMU_DATA_T &data);
     bool parseData(can_message_t &msg, BMU_DATA_T &data);
+    bool parseA00Data(can_message_t &msg, BMU_DATA_T &data);
     int gen_report();
     QStringList table;
     void setSN(QString serial_no) { this->sn = serial_no; }
@@ -116,6 +118,9 @@ class TestWorker : public QObject {
     //
     int get_all_addr(std::vector<board_addr> &addrs);  // 广播获取地址
     QString get_version(uint8_t addr);
+    std::vector<uint16_t> set_A00_fan_ctrl(uint8_t addr,uint8_t mode, bool ptp);
+    std::vector<uint16_t> set_A00_bal_mode(uint8_t addr, uint16_t chBit , uint8_t mode, bool ptp);
+    bool a00_Write_Sn(uint8_t addr);
     std::vector<uint16_t> get_u16_value(uint8_t addr, uint16_t type);
     std::vector<uint16_t> set1_u16_value(uint8_t addr, uint16_t type, std::vector<uint16_t> cmd, bool ptp);
     std::vector<uint16_t> set_u16_value(uint8_t addr, uint16_t type, std::vector<uint16_t> cmd, bool ptp);

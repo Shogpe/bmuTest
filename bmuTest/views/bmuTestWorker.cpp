@@ -1,4 +1,4 @@
-#include "bmuTestWorker.h"
+﻿#include "bmuTestWorker.h"
 #include <qthread.h>
 #include <QDebug>
 #include <QMenu>
@@ -33,6 +33,60 @@ static uint32_t gen_request(uint8_t daddr = 0, bool ptp = 0x1) {
     daddr = ptp == 0 ? 0xFF : daddr;
     return (((0x60 & 0xFF) << 21) | ((ptp & 0x01) << 17) | ((0xF0 & 0xFF) << 8) | (daddr & 0xFF));
 }
+
+static uint32_t gen_id_a00(uint8_t msgType = 0xD0, uint8_t saddr = 0xF1, uint8_t daddr = 0, bool cnt = 0x0, bool ptp = 0x1) {
+    daddr = ptp == 0 ? 0xFF : daddr;
+    union
+    {
+        uint32_t u32Word;
+        struct
+        {
+            unsigned da   :8;
+            unsigned sa   :8;
+            unsigned pdu  :8;
+            unsigned dp   :1;
+            unsigned exten:1;
+            unsigned prior:3;
+            unsigned unuse:3;
+        } a00Bits;
+    }temp;
+    temp.u32Word = 0x00000000;
+    temp.a00Bits.prior        = 0x06;
+    temp.a00Bits.exten        = 0x00;
+    temp.a00Bits.dp           = cnt;
+    temp.a00Bits.pdu          = msgType;
+    temp.a00Bits.sa           = saddr;
+    temp.a00Bits.da           = daddr;
+
+    return temp.u32Word;
+}
+static uint32_t gen_request_a00(uint8_t daddr = 0, bool ptp = 0x1) {
+    daddr = ptp == 0 ? 0xFF : daddr;
+    union
+    {
+        uint32_t u32Word;
+        struct
+        {
+            unsigned da   :8;
+            unsigned sa   :8;
+            unsigned pdu  :8;
+            unsigned dp   :1;
+            unsigned exten:1;
+            unsigned prior:3;
+            unsigned unuse:3;
+        } a00Bits;
+    }temp;
+    temp.u32Word = 0x00000000;
+    temp.a00Bits.prior        = 0x06;
+    temp.a00Bits.exten        = 0x00;
+    temp.a00Bits.dp           = 0x00;
+    temp.a00Bits.pdu          = 0x00;
+    temp.a00Bits.sa           = 0xF0;
+    temp.a00Bits.da           = daddr;
+
+    return temp.u32Word;
+}
+
 static int16_t pu8ToI16(uint8_t* u8data) {
     int16_t v = 0;
     if (!u8data) return 0;
@@ -150,32 +204,38 @@ int TestWorker::gen_report() {
 }
 QByteArray TestWorker::sn_check(QString sn) {
     QByteArray sn_decode;
-    QRegExp r(QString("A([0-9]{4})S([0-9]{11})$"));
-    //    sn = "BMU-KB12SA0320S19080701949";
+    //QRegExp r(QString("A([0-9]{4})S([0-9]{11})$"));
+    QRegExp r(QString("B([0-9]{8}) ([0-9]{11})$"));
+    //    sn = "B03020096 24030600091";
     int pos = r.indexIn(sn);
     if (pos >= 0) {
-        //        qDebug() << r.matchedLength();  // 17
+                qDebug() << r.matchedLength();  // 17
 
         qDebug() << r.capturedTexts();  //("A0320S19080701949", "0320", "19080701949")
 
-        //        qDebug() << r.cap(0);           //"A0320S19080701949"
-        //        qDebug() << r.cap(1);           //"0320"
-        //        qDebug() << r.cap(2);           //"19080701949"
-        //        qDebug() << r.pos(0);           // 9
-        //        qDebug() << r.pos(1);           // 10
-        //        qDebug() << r.pos(2);           // 15
+//                qDebug() << r.cap(0);           //"A0320S19080701949"
+//                qDebug() << r.cap(1);           //"0320"
+//                qDebug() << r.cap(2);           //"19080701949"
+//                qDebug() << r.pos(0);           // 9
+//                qDebug() << r.pos(1);           // 10
+//                qDebug() << r.pos(2);           // 15
 
-        int ver = r.cap(1).toInt(nullptr, 16);
-        sn_decode.append(char(ver >> 8));
-        sn_decode.append(char(ver));
-        int year = r.cap(2).midRef(0, 2).toInt();
-        int month = r.cap(2).midRef(2, 2).toInt();
+        //4bits大版本号 - 1bytes小版本号 - 4bits编码大类 - 2bytes流水编号
+        int ver = 0xB0000000;
+        ver |= r.cap(1).midRef(0,2).toInt()<<20;
+        ver |= r.cap(1).midRef(3,1).toInt()<<16;
+        ver |= r.cap(1).midRef(4,4).toInt(nullptr, 16);
+        sn_decode.append(char(ver>>24));
+        sn_decode.append(char(ver>>16));
+        sn_decode.append(char(ver>>8));
+        sn_decode.append(char(ver>>0));
+
+        int year = r.cap(2).midRef(1, 1).toInt(nullptr, 16);
+        int month = r.cap(2).midRef(3, 1).toInt(nullptr, 16);
         int day = r.cap(2).midRef(4, 2).toInt();
         int count = r.cap(2).midRef(6, 5).toInt();
-        if (year >= 20 && year <= 29) {
-            year -= 20;
-        } else {
-            year = 0x0A;
+        if (year >= 0xA) {
+            year = 0xA;
         }
         sn_decode.append(char((year << 4) | (month & 0xF)));
         sn_decode.append(char(day));
@@ -184,7 +244,7 @@ QByteArray TestWorker::sn_check(QString sn) {
     }
     qDebug() << sn_decode.toHex();
 
-    if (sn_decode.length() != 6) sn_decode.clear();
+    if (sn_decode.length() != 8) sn_decode.clear();
     return sn_decode;
 }
 int TestWorker::open_can() {
@@ -214,14 +274,17 @@ void TestWorker::msg_send(QString text, int error) { emit LogMsg(text, error); }
 int TestWorker::get_all_addr(std::vector<board_addr>& addrs) {
     addrs.clear();
     can_message_t msg;
-    msg.id = gen_request(0, 0);
+
+
     msg.dlc = 8;
     msg.RTR = 0;
     msg.IDE = 1;
     memset(msg.data, 0, msg.dlc);
+    qDebug() << "get all addr";
+
+    msg.id = gen_request(0, 0);
     msg.data[0] = 0x3F;
     msg.data[1] = 0xE0;
-    qDebug() << "get all addr";
     m_mutex.lock();
     if (m_can->Write(msg) == STATUS_OK) {
         do {
@@ -239,11 +302,42 @@ int TestWorker::get_all_addr(std::vector<board_addr>& addrs) {
                 }
                 continue;
             }
-            qDebug() << "read cost：" << t.elapsed();
+            qDebug() << "read stander cost：" << t.elapsed();
             break;
         } while (true);
     }
     m_mutex.unlock();
+
+    //追加读取待测板
+    if(cfg.test.bmuHwVer == "BMU-KB16SA+A00"){
+        msg.id = gen_id_a00(0xfe,0xf1,0xff,0x00,0x00);//fe指令，读拨码
+        memset(msg.data, 0, msg.dlc);
+        msg.data[0] = BMSP_CMD_GET_CAN_ADDR;
+        m_mutex.lock();
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                // 读数据，直到失败才返回
+                QElapsedTimer t;
+                t.start();
+                if (m_can->Read(msg, 500) == 1) {
+                    PacketA00_Typedef CanPacket;
+                    dv_BMSProtocolA00.packet_unpack(&msg, &CanPacket);
+                    if (CanPacket.idMsgType == BMSP_MSG_BMU_ADDR_CMD) {
+                        board_addr addr;
+                        addr.boma = CanPacket.u8Data[0];
+                        addr.addr = CanPacket.u8Data[1];
+                        addrs.push_back(addr);
+                    }
+                    continue;
+                }
+                qDebug() << "read test cost：" << t.elapsed();
+                break;
+            } while (true);
+        }
+        m_mutex.unlock();
+
+    }
+
     return 0;
 }
 /**
@@ -253,44 +347,142 @@ int TestWorker::get_all_addr(std::vector<board_addr>& addrs) {
  */
 QString TestWorker::get_version(uint8_t addr) {
     QString version;
-    uint16_t command = (BMSP_MSGTYPE_BYTE_READ << 12) | BMSP_VALUE_BMU_VERSION;
+
     can_message_t msg;
-    msg.id = gen_request(addr, 1);
     msg.dlc = 8;
     msg.RTR = 0;
     msg.IDE = 1;
+    msg.id = gen_request(addr, 1);
     memset(msg.data, 0, msg.dlc);
-    msg.data[0] = (command >> 8) & 0xFF;
-    msg.data[1] = command & 0xFF;
 
     m_mutex.lock();
-    if (m_can->Write(msg) == STATUS_OK) {
-        do {
-            // 读数据，直到失败才返回
-            if (m_can->Read(msg, 500) == 1) {
-                Packet_Typedef CanPacket;
-                dv_BMSProtocol.packet_unpack(&msg, &CanPacket);
-                if (CanPacket.u16ValueType == BMSP_VALUE_BMU_VERSION) {
-                    // uint32_t ver = pu8ToU32(&CanPacket.u8Data[2]);
+    if(cfg.test.bmuHwVer == "BMU-KB16SA+A00"){
+        msg.id = gen_id_a00(0xd0,0xf1,addr,0x00,0x01);//D0指令，A1读信息
+        memset(msg.data, 0, msg.dlc);
+        msg.data[0] = 0xA1;
+        msg.data[3] = 0x10;
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                // 读数据，直到失败才返回
+                if (m_can->Read(msg, 500) == 1) {
+                    PacketA00_Typedef CanPacket;
+                    dv_BMSProtocolA00.packet_unpack(&msg, &CanPacket);
+                    if (CanPacket.idMsgType == BMSP_MSG_BMU_VERSION) {
 
-                    // version =
-                    //     QString("%1,%2").arg(QString::number(pu8ToU16(&CanPacket.u8Data[0]), 16).toUpper()).arg(myHelper::IntegerToHexString(ver).toUpper());
+                        QString bighv   = QString("%1").arg(CanPacket.u8Data[0]-10+"A");
+                        QString smallhv = QString::number(CanPacket.u8Data[1], 10).rightJustified(2, '0');
+                        QString bigpv   = QString::number(CanPacket.u8Data[2], 10).rightJustified(2, '0');
+                        QString smallpv = QString::number(CanPacket.u8Data[3], 10).rightJustified(2, '0');
+                        QString bigsv   = QString::number(CanPacket.u8Data[4], 10).rightJustified(2, '0');
+                        QString smallsv = QString::number(CanPacket.u8Data[5], 10).rightJustified(2, '0');
 
-                    QString bigpv = QString::number(CanPacket.u8Data[2], 10).rightJustified(2, '0');
-                    QString smallpv = QString::number(CanPacket.u8Data[3], 10).rightJustified(2, '0');
-                    QString bigsv = QString::number(CanPacket.u8Data[4], 10).rightJustified(2, '0');
-                    QString smallsv = QString::number(CanPacket.u8Data[5], 10).rightJustified(2, '0');
-
-                    version = bigpv + "." + smallpv + "." + bigsv + "." + smallsv;
+                        version = bighv + smallhv + "." + bigpv + "." + smallpv + "." + bigsv + "." + smallsv;
+                    }
                 }
-            }
-            if (m_can->GetBufferLen() > 0) continue;
-            break;  // 处理完毕退出循环
-        } while (1);
+                if (m_can->GetBufferLen() > 0) continue;
+                break;  // 处理完毕退出循环
+            } while (1);
+        }
+    }else{
+        uint16_t command = (BMSP_MSGTYPE_BYTE_READ << 12) | BMSP_VALUE_BMU_VERSION;
+        msg.id = gen_request(addr, 1);
+        memset(msg.data, 0, msg.dlc);
+        msg.data[0] = (command >> 8) & 0xFF;
+        msg.data[1] = command & 0xFF;
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                // 读数据，直到失败才返回
+                if (m_can->Read(msg, 500) == 1) {
+                    Packet_Typedef CanPacket;
+                    dv_BMSProtocol.packet_unpack(&msg, &CanPacket);
+                    if (CanPacket.u16ValueType == BMSP_VALUE_BMU_VERSION) {
+                        // uint32_t ver = pu8ToU32(&CanPacket.u8Data[2]);
+
+                        // version =
+                        //     QString("%1,%2").arg(QString::number(pu8ToU16(&CanPacket.u8Data[0]), 16).toUpper()).arg(myHelper::IntegerToHexString(ver).toUpper());
+
+                        QString bigpv = QString::number(CanPacket.u8Data[2], 10).rightJustified(2, '0');
+                        QString smallpv = QString::number(CanPacket.u8Data[3], 10).rightJustified(2, '0');
+                        QString bigsv = QString::number(CanPacket.u8Data[4], 10).rightJustified(2, '0');
+                        QString smallsv = QString::number(CanPacket.u8Data[5], 10).rightJustified(2, '0');
+
+                        version = bigpv + "." + smallpv + "." + bigsv + "." + smallsv;
+                    }
+                }
+                if (m_can->GetBufferLen() > 0) continue;
+                break;  // 处理完毕退出循环
+            } while (1);
+        }
     }
+
     m_mutex.unlock();
     return version;
 }
+
+bool TestWorker::a00_Write_Sn(uint8_t addr){
+    can_message_t msg;
+
+    uint8_t temp[8] = {0};
+    int retryCnt = 0;
+
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+
+    while(retryCnt++ <= 3){
+        qDebug()<<"----第"<<retryCnt<<"次写入条码信息";
+        //写入条码
+        msg.id = gen_id_a00(0xd8,0xf1,addr,0x00,0x01);//D8指令，条码写入指令
+        memset(msg.data, 0, msg.dlc);
+        for(int i = 0; i < msg.dlc; i++){
+            msg.data[i] = sn_code.at(i);
+        }
+        m_mutex.lock();
+        m_can->Write(msg);
+        m_mutex.unlock();
+
+        msg.id = gen_id_a00(0xd0,0xf1,addr,0x00,0x01);//D0指令，读信息
+        memset(msg.data, 0, msg.dlc);
+        msg.data[0] = 0xA1;
+        msg.data[3] = 0x20;
+        m_mutex.lock();
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                // 读数据，直到失败才返回
+                QElapsedTimer t;
+                t.start();
+                if (m_can->Read(msg, 500) == 1) {
+                    PacketA00_Typedef CanPacket;
+                    dv_BMSProtocolA00.packet_unpack(&msg, &CanPacket);
+                    if (CanPacket.idMsgType == BMSP_MSG_GET_BMU_SN) {
+                        for(int i = 0; i < msg.dlc; i++){
+                            temp[i] = CanPacket.u8Data[i];
+                            qDebug()<<i<<"===="<< CanPacket.u8Data[i] << uint8_t(sn_code.at(i));
+                        }
+                    }
+                    continue;
+                }
+                break;
+            } while (true);
+        }
+        m_mutex.unlock();
+
+        uint8_t allMatch = 1;
+        for(int i = 0; i < msg.dlc; i++){
+            if(uint8_t(sn_code.at(i)) != temp[i]) allMatch = 0;
+        }
+
+        if(allMatch) return true;
+    }
+
+
+
+
+
+
+    return false;
+}
+
 /**
  * @brief 获取目标板 value
  * @param addr
@@ -300,35 +492,162 @@ QString TestWorker::get_version(uint8_t addr) {
 std::vector<uint16_t> TestWorker::get_u16_value(uint8_t addr, uint16_t type) {
     std::vector<uint16_t> value;
     value.clear();
-    uint16_t command = (BMSP_MSGTYPE_BYTE_READ << 12) | (type & 0xFFF);
     can_message_t msg;
-    msg.id = gen_request(addr, 1);
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+
+    m_mutex.lock();
+    if(cfg.test.bmuHwVer == "BMU-KB16SA+A00"){
+        if(type == BMSP_VALUE_VOLTAGE_NUM)
+        {
+            msg.id = gen_id_a00(0xd0,0xf1,addr,0x00,0x01);//D0指令，A1读信息
+            memset(msg.data, 0, msg.dlc);
+            msg.data[0] = 0xA1;
+            msg.data[3] = 0x02;
+            if (m_can->Write(msg) == STATUS_OK) {
+                do {
+                    if (m_can->Read(msg, 500) == 1) {
+                        PacketA00_Typedef CanPacket;
+                        dv_BMSProtocolA00.packet_unpack(&msg, &CanPacket);
+                        if (CanPacket.idMsgType == (BMSP_MSG_CELL_SUMMARY_INFO)) {
+                            value.push_back(CanPacket.u8Data[6]);
+                        }
+                    }
+                    if (m_can->GetBufferLen() > 0) continue;
+                    break;  // 处理完毕退出循环
+                } while (true);
+            }
+        }
+        else if(type == BMSP_VALUE_TEMP_NUM)
+        {
+            msg.id = gen_id_a00(0xd0,0xf1,addr,0x00,0x01);//D0指令，A1读信息
+            memset(msg.data, 0, msg.dlc);
+            msg.data[0] = 0xA1;
+            msg.data[3] = 0x04;
+            if (m_can->Write(msg) == STATUS_OK) {
+                do {
+                    if (m_can->Read(msg, 500) == 1) {
+                        PacketA00_Typedef CanPacket;
+                        dv_BMSProtocolA00.packet_unpack(&msg, &CanPacket);
+                        if (CanPacket.idMsgType == (BMSP_MSG_TEMP_SUMMARY_INFO)) {
+                            value.push_back(CanPacket.u8Data[6]);
+                        }
+                    }
+                    if (m_can->GetBufferLen() > 0) continue;
+                    break;  // 处理完毕退出循环
+                } while (true);
+            }
+        }
+
+
+
+    }else{
+        uint16_t command = (BMSP_MSGTYPE_BYTE_READ << 12) | (type & 0xFFF);
+
+        msg.id = gen_request(addr, 1);
+
+        memset(msg.data, 0, msg.dlc);
+        msg.data[0] = (command >> 8) & 0xFF;
+        msg.data[1] = command & 0xFF;
+
+
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                if (m_can->Read(msg, 500) == 1) {
+                    Packet_Typedef CanPacket;
+                    dv_BMSProtocol.packet_unpack(&msg, &CanPacket);
+                    if (CanPacket.u16ValueType == (type & 0xFFF)) {
+                        value.push_back(pu8ToU16(&CanPacket.u8Data[0]));
+                        value.push_back(pu8ToU16(&CanPacket.u8Data[2]));
+                        value.push_back(pu8ToU16(&CanPacket.u8Data[4]));
+                    }
+                }
+                if (m_can->GetBufferLen() > 0) continue;
+                break;  // 处理完毕退出循环
+            } while (true);
+        }
+    }
+
+    m_mutex.unlock();
+    return value;
+}
+
+std::vector<uint16_t> TestWorker::set_A00_fan_ctrl(uint8_t addr,uint8_t mode, bool ptp) {
+    std::vector<uint16_t> value;
+    value.clear();
+    can_message_t msg;
+    //清均衡故障
+    msg.id = gen_id_a00(0xD0,0xf1,addr,0x00,ptp);//ptp,A1指令，配置风扇状态
     msg.dlc = 8;
     msg.RTR = 0;
     msg.IDE = 1;
     memset(msg.data, 0, msg.dlc);
-    msg.data[0] = (command >> 8) & 0xFF;
-    msg.data[1] = command & 0xFF;
+    msg.data[0] = 0xA1;
+    if(mode == 0x55){
+        msg.data[5] = 0x55;
+        msg.data[6] = 100U;
+    }else{
+        msg.data[5] = 0x44;
+        msg.data[6] = 0U;
+    }
 
     m_mutex.lock();
-    if (m_can->Write(msg) == STATUS_OK) {
-        do {
-            if (m_can->Read(msg, 500) == 1) {
-                Packet_Typedef CanPacket;
-                dv_BMSProtocol.packet_unpack(&msg, &CanPacket);
-                if (CanPacket.u16ValueType == (type & 0xFFF)) {
-                    value.push_back(pu8ToU16(&CanPacket.u8Data[0]));
-                    value.push_back(pu8ToU16(&CanPacket.u8Data[2]));
-                    value.push_back(pu8ToU16(&CanPacket.u8Data[4]));
-                }
-            }
-            if (m_can->GetBufferLen() > 0) continue;
-            break;  // 处理完毕退出循环
-        } while (true);
-    }
+    m_can->Write(msg);//no replay
     m_mutex.unlock();
     return value;
 }
+
+std::vector<uint16_t> TestWorker::set_A00_bal_mode(uint8_t addr, uint16_t chBit , uint8_t mode, bool ptp) {
+    std::vector<uint16_t> value;
+    value.clear();
+    can_message_t msg;
+    //清均衡故障
+    msg.id = gen_id_a00(0xd0,0xf1,addr,0x00,ptp);//ptp,D0指令，清均衡故障
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+    memset(msg.data, 0, msg.dlc);
+    msg.data[0] = 0xC0;
+    msg.data[1] = 0xAA;
+    msg.data[2] = 0x55;
+    m_mutex.lock();
+    m_can->Write(msg);//no replay
+    m_mutex.unlock();
+
+    //均衡指令
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+    memset(msg.data, 0, msg.dlc);
+    if(mode == 0x00){
+        qDebug()<<"发送A00均衡命令，停止均衡";
+        msg.id = gen_id_a00(0xd3,0xf1,0xff,0x00,0x00);//广播,D3指令，均衡指令
+    }else if(mode == 0x88){
+        msg.data[0] = mode;
+        msg.data[1] = 0x02;
+        msg.data[3] = uint8_t(chBit>>8);
+        msg.data[4] = uint8_t(chBit>>0);
+        msg.data[5] = 0xff;
+        qDebug()<<"发送A00均衡命令，手动均衡";
+        msg.id = gen_id_a00(0xd3,0xf1,addr,0x00,ptp);//ptp,D3指令，均衡指令
+    }else if(mode == 0xAA){
+        msg.data[0] = mode;
+        msg.data[1] = 0x02;
+        msg.data[3] = uint8_t(chBit>>8);
+        msg.data[4] = uint8_t(chBit>>0);
+        msg.data[5] = uint8_t(3600U>>8);
+        msg.data[6] = uint8_t(3600U>>0);
+        msg.data[7] = 0U;
+        qDebug()<<"发送A00均衡命令，自动均衡";
+        msg.id = gen_id_a00(0xd3,0xf1,addr,0x00,ptp);//ptp,D3指令，均衡指令
+    }
+    m_mutex.lock();
+    m_can->Write(msg);//no replay
+    m_mutex.unlock();
+    return value;
+}
+
 /**
  * @brief 设置目标板 value
  * @param addr
@@ -419,30 +738,59 @@ std::vector<uint16_t> TestWorker::set_u16_value(uint8_t addr, uint16_t type, std
 }
 bool TestWorker::ReadALL(uint8_t addr, uint16_t type, BMU_DATA_T& data) {
     bool ok = false;
-    uint16_t command = (BMSP_MSGTYPE_BYTE_GET << 12) | (type & 0xFFF);
+
     can_message_t msg;
-    msg.id = gen_request(addr, 1);
+
     msg.dlc = 8;
     msg.RTR = 0;
     msg.IDE = 1;
     memset(msg.data, 0, msg.dlc);
 
-    msg.data[0] = command >> 8;
-    msg.data[1] = command & 0xFF;
-
     m_mutex.lock();
-    if (m_can->Write(msg) == STATUS_OK) {
-        do {
-            if (m_can->Read(msg, 500) == 1) {
-                ok = true;
-                if (parseData(msg, data)) {
-                    continue;
+
+    if(cfg.test.bmuHwVer == "BMU-KB16SA+A00" && (&test_data == &data)){
+        msg.id = gen_id_a00(0xd0,0xf1,addr,0x00,0x01);//D0指令，A1读信息
+        memset(msg.data, 0, msg.dlc);
+        msg.data[0] = 0xA1;
+        msg.data[3] = 0x0f;
+        msg.data[4] = 0x0f;
+
+
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                if (m_can->Read(msg, 500) == 1) {
+                    ok = true;
+                    if (parseA00Data(msg, data)) {
+                        continue;
+                    }
                 }
-            }
-            if (m_can->GetBufferLen() > 0) continue;
-            break;
-        } while (true);
+                if (m_can->GetBufferLen() > 0) continue;
+                break;
+            } while (true);
+        }
+
+    }else{
+
+        uint16_t command = (BMSP_MSGTYPE_BYTE_GET << 12) | (type & 0xFFF);
+        msg.id = gen_request(addr, 1);
+        msg.data[0] = command >> 8;
+        msg.data[1] = command & 0xFF;
+
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                if (m_can->Read(msg, 500) == 1) {
+                    ok = true;
+                    if (parseData(msg, data)) {
+                        continue;
+                    }
+                }
+                if (m_can->GetBufferLen() > 0) continue;
+                break;
+            } while (true);
+        }
+
     }
+
     m_mutex.unlock();
     return ok;
 }
@@ -616,6 +964,116 @@ bool TestWorker::parseData(can_message_t& msg, BMU_DATA_T& data) {
     return CanPacket.id.CNT;
 }
 
+// 解析报文函数
+// 无下一帧报文时返回false
+bool TestWorker::parseA00Data(can_message_t& msg, BMU_DATA_T& data) {
+    // 解压包
+    PacketA00_Typedef CanPacket;
+    uint8_t BmuOffsetAddr;  // BMU偏移地址
+    do {
+        if (true == dv_BMSProtocolA00.packet_unpack(&msg, &CanPacket)) {
+            if (CanPacket.idHeader != 25U
+              &&CanPacket.idHeader != 24U) continue;  // 非A00数据下一循环
+            // 回应类型不对或BMU地址超范围均结束本次循环
+
+            // 双CAN模式下,0-SYS_MAX_CANxBmuNum-1U为CAN1数据
+            //  SYS_MAX_CANxBmuNum为CAN2数据
+            // 单CAN
+            if (CanPacket.idSrcAddr >= SYS_MAX_BmuNum) continue;
+            BmuOffsetAddr = CanPacket.idSrcAddr;
+
+            BMU_DATA_T* pBmuData = &data;
+            uint16_t value_type = CanPacket.idMsgType;
+            switch (value_type) {
+
+                // 0x00 总电压和极柱温度
+                case BMSP_MSG_PACK_SUMMARY_INFO_1:
+                    pBmuData->Udc = pu8ToU16(&CanPacket.u8Data[0]) / 100.0;
+                    pBmuData->Tpole[0] = (pu8ToI16(&CanPacket.u8Data[2])-500) / 10.0;
+                    pBmuData->Tpole[1] = (pu8ToI16(&CanPacket.u8Data[4])-500) / 10.0;
+                    //qDebug()<<"收到A00总压";
+                break;
+
+                // 0x01 状态信息
+                case BMSP_MSG_PACK_SUMMARY_INFO_2:
+                    pBmuData->Status = pu8ToU16(&CanPacket.u8Data[0]);
+                    //qDebug()<<QString("收到A00状态 %1").arg(pBmuData->Status);
+                break;
+
+                // 0x0A-0x0B 通道电流
+                case BMSP_MSG_BALANCE_SUMMARY_STATUS_3:
+                case BMSP_MSG_BALANCE_SUMMARY_STATUS_4:
+                {
+                    uint16_t offset_id = (value_type - BMSP_MSG_BALANCE_SUMMARY_STATUS_3) * 8U;
+                    uint16_t loop = MIN(SYS_MAX_BMU_CellNum - offset_id, 8);
+//                    qDebug()<<QString("收到A00通道电流 %1 - %2").arg(offset_id).arg(offset_id+8);
+
+                    for (uint8_t i = 0; i < loop; i++) {
+                        if (i + offset_id >= current_vol_num) break;
+                        pBmuData->BalIchA00[i + offset_id] = double((CanPacket.u8Data[i] - 100)) / 10.0;
+//                        qDebug()<< i+offset_id << pBmuData->BalIchA00[i + offset_id];
+                    };
+                }
+                break;
+
+                // 0x28-0x2B电池包温度1-16
+                case BMSP_MSG_TEMP1_4:
+                case BMSP_MSG_TEMP5_8:
+                case BMSP_MSG_TEMP9_12:
+                case BMSP_MSG_TEMP13_16:
+                {
+                    uint16_t offset_id = (value_type - BMSP_MSG_TEMP1_4) * 4U;
+                    uint16_t loop = MIN(SYS_MAX_BMU_PackTNum - offset_id, 4);
+                    for (uint8_t i = 0; i < loop; i++) {
+                        if (i + offset_id >= current_temp_num) break;
+                        pBmuData->Tcell[i + offset_id] = (pu8ToI16(&CanPacket.u8Data[2 * i]) - 500) / 10.0;
+                    };
+                //qDebug()<<QString("收到A00pack 温度 %1 - %2").arg(offset_id).arg(offset_id+4);
+                }
+                break;
+
+                // 0x41断线状态
+                case BMSP_VALUE_BMU_OW_STATUS:
+                    pBmuData->Ubreak = 0;
+                    pBmuData->Ubreak |= ((uint64_t)pu8ToU16(&CanPacket.u8Data[0])&0xff)<<0;
+                    pBmuData->Ubreak |= ((uint64_t)pu8ToU16(&CanPacket.u8Data[2])&0xff)<<16;
+                    pBmuData->Ubreak |= ((uint64_t)pu8ToU16(&CanPacket.u8Data[4])&0xff)<<32;
+                    pBmuData->Ubreak |= ((uint64_t)pu8ToU16(&CanPacket.u8Data[6])&0x0f)<<48;
+                    //qDebug()<<"收到断线状态";
+                break;
+
+                // 0x10-0x1f电池包温度1-64
+                case BMSP_MSG_V_CELL1_4:
+                case BMSP_MSG_V_CELL5_8:
+                case BMSP_MSG_V_CELL9_12:
+                case BMSP_MSG_V_CELL13_16:
+                case BMSP_MSG_V_CELL17_20:
+                case BMSP_MSG_V_CELL21_24:
+                case BMSP_MSG_V_CELL25_28:
+                case BMSP_MSG_V_CELL29_32:
+                case BMSP_MSG_V_CELL33_36:
+                case BMSP_MSG_V_CELL37_40:
+                case BMSP_MSG_V_CELL41_44:
+                case BMSP_MSG_V_CELL45_48:
+                case BMSP_MSG_V_CELL49_52:
+                case BMSP_MSG_V_CELL53_56:
+                case BMSP_MSG_V_CELL57_60:
+                case BMSP_MSG_V_CELL61_64:
+                {
+                    uint16_t offset_id = (value_type - BMSP_MSG_V_CELL1_4) * 4U;
+                    uint16_t loop = MIN(SYS_MAX_BMU_CellNum - offset_id, 4);
+                    for (uint8_t i = 0; i < loop; i++) {
+                        if (i + offset_id >= current_vol_num) break;
+                        pBmuData->Ucell[i + offset_id] = pu8ToU16(&CanPacket.u8Data[2 * i]) / 1000.0;
+                    };
+                //qDebug()<<QString("收到A00pack 电压 %1 - %2").arg(offset_id).arg(offset_id+4);
+                }
+                break;
+            }
+        }
+    } while (0);
+    return CanPacket.idNext;
+}
 void TestWorker::slotInit(QString serial_no) {
     frmSettings::load_config(cfg);
     memset(&test_data, 0, sizeof(BMU_DATA_T));
@@ -844,189 +1302,376 @@ int TestWorker::slotEnvCheck() {
             msg_send(tr("待测板不存在"), 1);
         }
     }
+
+    if(cfg.test.bmuHwVer == "BMU-KB16SA+A00"&&(sn_code.length() != 0)){
+        if(!is_error){
+            //写条码
+            if(a00_Write_Sn(current_addr)){
+                msg_send(tr("条码写入成功"), 0);
+            }else{
+                msg_send(tr("未写入条码"), 1);
+            }
+
+        }
+    }
+
     emit done(T_COM_CHK, is_error);
     return is_error;
 }
 void TestWorker::slotBALANCE_CHK() {
-    is_error = 1;
-    int index = table.size();
-    QList<double> CountCurList;
-    QList<double> CheckSelfCurList;
 
-    QList<double> CountCurListTemp;
-    QList<double> CheckSelfCurListTemp;
+    if(cfg.test.bmuHwVer == "BMU-KB16SA+A00" ){
+        int index = table.size();
+        QList<double> CountCurList[16];
+        QList<double> CheckSelfCurList[16];
 
-    double CheckCurSlefSum = 0;
-    double CountCurSum = 0;
+        QList<double> CountCurListTemp[16];
+        QList<double> CheckSelfCurListTemp[16];
 
-    double CheckCurSlefAvg = 0;
-    double CountCurAvg = 0;
+        double CheckCurSlefSum[16];
+        double CountCurSum[16];
 
-    uint16_t FilterNum = 10;
+        double CheckCurSlefAvg[16];
+        double CountCurAvg[16];
 
-    // 发送均衡指令 -> 读取标准板1 模拟量数据 -> 读取标准板2 模拟量数据 -> 二者电压比较是否在合格范围
-    for (int i = 0; i < current_vol_num * 2; i++) {
-        time_t test_timeout = time(nullptr) + cfg.test.delayBalance;
-        std::vector<uint16_t> cmd;
-        uint8_t test_index = i / 2;
+        uint16_t FilterNum = 10;
 
-        uint8_t charge_mode = (i % 2) ? 1 : 2;  // 1:放 2:充
+        int idxErrorFlag[16];
 
-        msg_send(tr("通道%1 %2均衡测试开始...").arg(test_index + 1).arg(charge_mode == 1 ? tr("放电") : tr("充电")));
-        int cnt = cfg.cnt_balance;
-        double test_current = 0;
+        uint16_t oddCh  = 0x5555;
+        uint16_t eveCh  = 0xAAAA;
+        uint16_t testCh = 0x0000;
 
-        do {
-            qDebug() << "cnt" << cnt;
+        for(int i = 0; i < 2; i++){
+            if(i == 0){
+                testCh = oddCh;//测试奇数通道
+                msg_send(tr("通道：1、3、5、7、9、11、13、15  奇数通道，并充均衡测试开始..."));
+            }
+            else if(i == 1){
+                testCh = eveCh;//测试偶数通道
+                msg_send(tr("通道：2、4、6、8、10、12、14、16 偶数通道，并充均衡测试开始..."));
+            }
+            else{
+                qDebug()<<"不正常";
+            }
+            time_t test_timeout = time(nullptr) + cfg.test.delayBalance;
 
-            test_current = 0;
-
-            CountCurList.clear();
-            CheckSelfCurList.clear();
-
-            CheckCurSlefAvg = 0;
-            CountCurAvg = 0;
-
-            test_timeout = time(nullptr) + cfg.test.delayBalance;
-            is_error = 1;
-            cmd.clear();
-            cmd.push_back(uint16_t(0xAA55));
-            cmd.push_back(uint16_t(0));
-            cmd.push_back(uint16_t(0));
-            set1_u16_value(current_addr, BMSP_VALUE_BALANCE_CLEAR, cmd, 0);
-
-            cmd.clear();
-            cmd.push_back(uint16_t(0x8800 | current_addr));
-            cmd.push_back(uint16_t(test_index << 8) | charge_mode);
-            cmd.push_back((uint16_t(cfg.set_balance_i) << 8) | 0x0A);
-            set1_u16_value(current_addr, BMSP_VALUE_BALANCE_MODE_SETUP, cmd, 0);
+            int cnt = cfg.cnt_balance;
+            double test_current[16] = {0};
 
             do {
-                memset(&test_data, 0, sizeof(test_data));
-                memset(&bmu1_data, 0, sizeof(bmu1_data));
-                memset(&bmu2_data, 0, sizeof(bmu2_data));
-                // 读取待测板 模拟量数据
-                ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
-                // 读取标准板1 模拟量数据
-                ReadALL(0x01, BMSP_VALUE_BATT_CURR, bmu1_data);
-                // 读取标准板2 模拟量数据
-                ReadALL(0x02, BMSP_VALUE_BATT_CURR, bmu2_data);
+                qDebug()<<QString("第 %1 次均衡测试开始===").arg(cfg.cnt_balance+1-cnt);
+                for(int idx = 0; idx < 16; idx++){
+                   CountCurList[idx].clear();
+                   CheckSelfCurList[idx].clear();
+                   CheckCurSlefAvg[idx] = 0;
+                   CountCurAvg[idx] = 0;
+                   CheckCurSlefSum[idx] = 0;
+                   CountCurSum[idx] = 0;
+                   idxErrorFlag[idx] = 1;
+                }
 
-                QThread::msleep(50);
 
-                // 电流检测，1-2，充电为正,线阻40mΩ
-                // test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (fixResValue);
-                // test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (48.5);
-                test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (cfg.test.resFixValue);
 
-                if (fabs(test_data.BalanceIa) > 0.5 && fabs(test_current) > 0.5 && fabs(test_data.BalanceIa) < 5 && fabs(test_current) < 5) {
-                    CountCurList.append(test_current);
-                    CheckSelfCurList.append(test_data.BalanceIa);
+                test_timeout = time(nullptr) + cfg.test.delayBalance;
 
-                    if (CountCurList.count() >= FilterNum) {
-                        std::sort(CountCurList.begin(), CountCurList.end());
-                        std::sort(CheckSelfCurList.begin(), CheckSelfCurList.end());
+                set_A00_bal_mode(current_addr,testCh,0x88,1U);
 
-                        CountCurListTemp.clear();
-                        CheckSelfCurListTemp.clear();
+                do {
 
-                        CheckCurSlefSum = 0;
-                        CountCurSum = 0;
+                    is_error = 0;
+                    memset(&test_data, 0, sizeof(test_data));
+                    memset(&bmu1_data, 0, sizeof(bmu1_data));
+                    memset(&bmu2_data, 0, sizeof(bmu2_data));
+                    // 读取待测板 模拟量数据
+                    ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+                    // 读取标准板1 模拟量数据
+                    ReadALL(0x01, BMSP_VALUE_BATT_CURR, bmu1_data);
+                    // 读取标准板2 模拟量数据
+                    ReadALL(0x02, BMSP_VALUE_BATT_CURR, bmu2_data);
 
-                        for (int i = 0; i < (FilterNum/2); ++i) {
-                            CountCurListTemp.append(CountCurList[i + (FilterNum/4)]);
-                            CheckSelfCurListTemp.append(CheckSelfCurList[i + (FilterNum/4)]);
+                    QThread::msleep(50);
 
-                            CountCurSum += CountCurList[i + (FilterNum/4)];
-                            CheckCurSlefSum += CheckSelfCurList[i + (FilterNum/4)];
+                    //qDebug()<<QString("---------------第 %1 组数据：").arg(CountCurList[i].count());
+                    for(int idx = i; idx < current_vol_num; idx+=2){
+                        if(idxErrorFlag[idx] == 0){
+                            continue;
                         }
 
-                        qDebug() << "计算电流_40" << CountCurList;
-                        qDebug() << "自检电流_40" << CheckSelfCurList;
+                        test_current[idx] = (bmu2_data.Ucell[idx] - bmu1_data.Ucell[idx]) * 1000 / (cfg.test.resFixValue);
+                        //qDebug()<<bmu2_data.Ucell[idx] << "-" << bmu1_data.Ucell[idx] << "/" << cfg.test.resFixValue;
+                        //qDebug()<< idx+1 <<" 测量电流 = "<<test_current[idx] <<" 自检电流 = "<<test_data.BalIchA00[idx];
+                        if (test_data.BalIchA00[idx] > 0.5 && test_current[idx] > 0.5 && test_data.BalIchA00[idx] < 5 && test_current[idx] < 5) {
+                            CountCurList[idx].append(test_current[idx]);
+                            CheckSelfCurList[idx].append(test_data.BalIchA00[idx]);
 
-                        qDebug() << "计算电流_20" << CountCurListTemp;
-                        qDebug() << "自检电流_20" << CheckSelfCurListTemp;
+                            if (CountCurList[idx].count() >= FilterNum) {
+                                std::sort(CountCurList[idx].begin(), CountCurList[idx].end());
+                                std::sort(CheckSelfCurList[idx].begin(), CheckSelfCurList[idx].end());
 
-                        CountCurList.clear();
-                        CheckSelfCurList.clear();
+                                CheckCurSlefSum[idx] = 0;
+                                CountCurSum[idx] = 0;
 
-                        CheckCurSlefAvg = CheckCurSlefSum / (FilterNum/2);
-                        CountCurAvg = CountCurSum / (FilterNum/2);
+                                for (int i = 0; i < (FilterNum/2); ++i) {
+                                    CountCurSum[idx] += CountCurList[idx][i + (FilterNum/4)];
+                                    CheckCurSlefSum[idx] += CheckSelfCurList[idx][i + (FilterNum/4)];
+                                }
+
+                                CheckCurSlefAvg[idx] = CheckCurSlefSum[idx] / (FilterNum/2);
+                                CountCurAvg[idx] = CountCurSum[idx] / (FilterNum/2);
+
+
+                                qDebug() << " 平均计算电流" << CountCurAvg[idx] << "  平均自检电流" << CheckCurSlefAvg[idx];
+
+                                idxErrorFlag[idx] = 0;
+                                // 充电
+                                if ((CountCurAvg[idx] < cfg.min_balance_i) || (CountCurAvg[idx] > (cfg.max_balance_i))) {
+                                    qDebug() << (QString("通道%1 充电均衡[异常],测量电流 %2").arg(idx + 1).arg(CountCurAvg[idx]));
+                                    idxErrorFlag[idx] = 1;
+                                }
+                                // 待测板本身检测 均衡通道为1,均衡电流>3A;
+                                if (CheckCurSlefAvg[idx] < cfg.min_balance_i) {
+                                    qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(idx + 1).arg(CheckCurSlefAvg[idx]));
+                                    idxErrorFlag[idx] = 1;
+                                }
+
+                                if(idxErrorFlag[idx]){
+                                    qDebug() << QString("通道%1").arg (idx+1);
+                                    qDebug() << "计算电流_40" << CountCurList[idx];
+                                    qDebug() << "自检电流_40" << CheckSelfCurList[idx];
+                                }else{
+                                    qDebug() << (QString("---------通道%1 充电均衡[合格]").arg(idx + 1));
+                                }
+
+
+                                CountCurList[idx].clear();
+                                CheckSelfCurList[idx].clear();
+                            }
+
+                        }
+                        is_error |= idxErrorFlag[idx];
+                    }
+                    if (is_error == 0) break;
+
+
+                } while (!isStop && (time(nullptr) < test_timeout));
+                set_A00_bal_mode(current_addr,testCh,0x00,1U);
+
+                qDebug()<<tr("============该轮测试总结果：%1==========").arg((is_error ? tr("[异常]") : tr("合格")));
+                // 中断
+                if (isStop) break;
+                // 成功则不再尝试
+                if (is_error == 0) break;
+
+            } while (--cnt);
+
+            for(int idx = i; idx < current_vol_num; idx+=2){
+                msg_send(tr("通道%1 %2均衡%3,测量电流 %4,自检电流：%5")
+                             .arg(idx + 1)
+                             .arg("充电")
+                             .arg((idxErrorFlag[idx] ? tr("[异常]") : tr("合格")))
+                             .arg(CountCurAvg[idx])
+                             .arg(CheckCurSlefAvg[idx])
+                         ,idxErrorFlag[idx]);
+                table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td></tr>")
+                             .arg(++index)
+                             .arg(tr("%1#%2均衡").arg(idx + 1).arg("充电"))
+                             .arg(CountCurAvg[idx])
+                             .arg(CheckCurSlefAvg[idx])
+                             .arg(idxErrorFlag[idx] ? "FAIL" : "PASS");
+            }
+
+            msg_send(tr("%1通道 并充均衡测试结果:%2")
+                         .arg(i==0?tr("奇数") : tr("偶数"))
+                         .arg(is_error ? tr("[异常]") : tr("合格"))
+                     ,is_error);
+
+
+            set_A00_bal_mode(current_addr,testCh,0x00,1U);
+            if (isStop) break;
+        }
+    }else{
+        is_error = 1;
+        int index = table.size();
+        QList<double> CountCurList;
+        QList<double> CheckSelfCurList;
+
+        QList<double> CountCurListTemp;
+        QList<double> CheckSelfCurListTemp;
+
+        double CheckCurSlefSum = 0;
+        double CountCurSum = 0;
+
+        double CheckCurSlefAvg = 0;
+        double CountCurAvg = 0;
+
+        uint16_t FilterNum = 10;
+        // 发送均衡指令 -> 读取标准板1 模拟量数据 -> 读取标准板2 模拟量数据 -> 二者电压比较是否在合格范围
+        for (int i = 0; i < current_vol_num * 2; i++) {
+            time_t test_timeout = time(nullptr) + cfg.test.delayBalance;
+            std::vector<uint16_t> cmd;
+            uint8_t test_index = i / 2;
+
+            uint8_t charge_mode = (i % 2) ? 1 : 2;  // 1:放 2:充
+
+            msg_send(tr("通道%1 %2均衡测试开始...").arg(test_index + 1).arg(charge_mode == 1 ? tr("放电") : tr("充电")));
+            int cnt = cfg.cnt_balance;
+            double test_current = 0;
+
+            do {
+                qDebug() << "cnt" << cnt;
+
+                test_current = 0;
+
+                CountCurList.clear();
+                CheckSelfCurList.clear();
+
+                CheckCurSlefAvg = 0;
+                CountCurAvg = 0;
+
+                test_timeout = time(nullptr) + cfg.test.delayBalance;
+                is_error = 1;
+                cmd.clear();
+                cmd.push_back(uint16_t(0xAA55));
+                cmd.push_back(uint16_t(0));
+                cmd.push_back(uint16_t(0));
+                set1_u16_value(current_addr, BMSP_VALUE_BALANCE_CLEAR, cmd, 0);
+
+                cmd.clear();
+                cmd.push_back(uint16_t(0x8800 | current_addr));
+                cmd.push_back(uint16_t(test_index << 8) | charge_mode);
+                cmd.push_back((uint16_t(cfg.set_balance_i) << 8) | 0x0A);
+                set1_u16_value(current_addr, BMSP_VALUE_BALANCE_MODE_SETUP, cmd, 0);
+
+                do {
+                    memset(&test_data, 0, sizeof(test_data));
+                    memset(&bmu1_data, 0, sizeof(bmu1_data));
+                    memset(&bmu2_data, 0, sizeof(bmu2_data));
+                    // 读取待测板 模拟量数据
+                    ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+                    // 读取标准板1 模拟量数据
+                    ReadALL(0x01, BMSP_VALUE_BATT_CURR, bmu1_data);
+                    // 读取标准板2 模拟量数据
+                    ReadALL(0x02, BMSP_VALUE_BATT_CURR, bmu2_data);
+
+                    QThread::msleep(50);
+
+                    // 电流检测，1-2，充电为正,线阻40mΩ
+                    // test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (fixResValue);
+                    // test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (48.5);
+                    test_current = (bmu2_data.Ucell[test_index] - bmu1_data.Ucell[test_index]) * 1000 / (cfg.test.resFixValue);
+
+                    if (fabs(test_data.BalanceIa) > 0.5 && fabs(test_current) > 0.5 && fabs(test_data.BalanceIa) < 5 && fabs(test_current) < 5) {
+                        CountCurList.append(test_current);
+                        CheckSelfCurList.append(test_data.BalanceIa);
+
+                        if (CountCurList.count() >= FilterNum) {
+                            std::sort(CountCurList.begin(), CountCurList.end());
+                            std::sort(CheckSelfCurList.begin(), CheckSelfCurList.end());
+
+                            CountCurListTemp.clear();
+                            CheckSelfCurListTemp.clear();
+
+                            CheckCurSlefSum = 0;
+                            CountCurSum = 0;
+
+                            for (int i = 0; i < (FilterNum/2); ++i) {
+                                CountCurListTemp.append(CountCurList[i + (FilterNum/4)]);
+                                CheckSelfCurListTemp.append(CheckSelfCurList[i + (FilterNum/4)]);
+
+                                CountCurSum += CountCurList[i + (FilterNum/4)];
+                                CheckCurSlefSum += CheckSelfCurList[i + (FilterNum/4)];
+                            }
+
+                            qDebug() << "计算电流_40" << CountCurList;
+                            qDebug() << "自检电流_40" << CheckSelfCurList;
+
+                            qDebug() << "计算电流_20" << CountCurListTemp;
+                            qDebug() << "自检电流_20" << CheckSelfCurListTemp;
+
+                            CountCurList.clear();
+                            CheckSelfCurList.clear();
+
+                            CheckCurSlefAvg = CheckCurSlefSum / (FilterNum/2);
+                            CountCurAvg = CountCurSum / (FilterNum/2);
+                        } else {
+                            continue;
+                        }
+
                     } else {
                         continue;
                     }
 
-                } else {
-                    continue;
-                }
+                    qDebug() << " 平均计算电流" << CountCurAvg << "  平均自检电流" << CheckCurSlefAvg;
 
-                qDebug() << " 平均计算电流" << CountCurAvg << "  平均自检电流" << CheckCurSlefAvg;
+                    if (1 == charge_mode) {
+                        // 放电,上限不超过下限2A
+                        if ((CountCurAvg > -cfg.min_balance_i) || (CountCurAvg < -(cfg.max_balance_i))) {
+                            qDebug() << (QString("通道%1 放电均衡[异常],测量电流 %2").arg(test_index + 1).arg(CountCurAvg));
+                            is_error = 1;
+                            continue;
+                        }
+                        // 待测板本身检测 均衡通道为1,均衡电流>3A;
+                        if ((1 != test_data.BalanceNdischg) || (CheckCurSlefAvg > -cfg.min_balance_i)) {
+                            qDebug() << (QString("通道%1 放电均衡自检[异常],自检电流 %2").arg(test_index + 1).arg(CheckCurSlefAvg));
+                            is_error = 1;
+                            continue;
+                        }
+                        is_error = 0;
+                        break;
+                    } else {
+                        // 充电
+                        if ((CountCurAvg < cfg.min_balance_i) || (CountCurAvg > (cfg.max_balance_i))) {
+                            qDebug() << (QString("通道%1 充电均衡[异常],测量电流 %2").arg(test_index + 1).arg(CountCurAvg));
+                            is_error = 1;
+                            continue;
+                        }
+                        // 待测板本身检测 均衡通道为1,均衡电流>3A;
+                        if ((1 != test_data.BalanceNchg) || (CheckCurSlefAvg < cfg.min_balance_i)) {
+                            qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(test_index + 1).arg(CheckCurSlefAvg));
+                            is_error = 1;
+                            continue;
+                        }
+                        is_error = 0;
+                        break;
+                    }
 
-                if (1 == charge_mode) {
-                    // 放电,上限不超过下限2A
-                    if ((CountCurAvg > -cfg.min_balance_i) || (CountCurAvg < -(cfg.max_balance_i))) {
-                        qDebug() << (QString("通道%1 放电均衡[异常],测量电流 %2").arg(test_index + 1).arg(CountCurAvg));
-                        is_error = 1;
-                        continue;
-                    }
-                    // 待测板本身检测 均衡通道为1,均衡电流>3A;
-                    if ((1 != test_data.BalanceNdischg) || (CheckCurSlefAvg > -cfg.min_balance_i)) {
-                        qDebug() << (QString("通道%1 放电均衡自检[异常],自检电流 %2").arg(test_index + 1).arg(CheckCurSlefAvg));
-                        is_error = 1;
-                        continue;
-                    }
-                    is_error = 0;
-                    break;
-                } else {
-                    // 充电
-                    if ((CountCurAvg < cfg.min_balance_i) || (CountCurAvg > (cfg.max_balance_i))) {
-                        qDebug() << (QString("通道%1 充电均衡[异常],测量电流 %2").arg(test_index + 1).arg(CountCurAvg));
-                        is_error = 1;
-                        continue;
-                    }
-                    // 待测板本身检测 均衡通道为1,均衡电流>3A;
-                    if ((1 != test_data.BalanceNchg) || (CheckCurSlefAvg < cfg.min_balance_i)) {
-                        qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(test_index + 1).arg(CheckCurSlefAvg));
-                        is_error = 1;
-                        continue;
-                    }
-                    is_error = 0;
-                    break;
-                }
+                } while (!isStop && (time(nullptr) < test_timeout));
 
-            } while (!isStop && (time(nullptr) < test_timeout));
+                cmd.clear();
+                cmd.push_back(uint16_t(0xAA55));
+                cmd.push_back(uint16_t(0));
+                cmd.push_back(uint16_t(0));
+                set1_u16_value(current_addr, BMSP_VALUE_BALANCE_CLEAR, cmd, 0);
 
+                // 中断
+                if (isStop) break;
+                // 成功则不再尝试
+                if (is_error == 0) break;
+            } while (--cnt);
+            msg_send(tr("通道%1 %2均衡%3,测量电流 %4,自检电流：%5")
+                         .arg(test_index + 1)
+                         .arg((1 == charge_mode) ? tr("放电") : tr("充电"))
+                         .arg((is_error ? tr("[异常]") : tr("合格")))
+                         .arg(CountCurAvg)
+                         .arg(CheckCurSlefAvg),
+                     is_error);
+            table << QString("<tr><td>%1</td><td>%2</td><td>-</td><td>%3</td><td>%4</td></tr>")
+                         .arg(++index)
+                         .arg(tr("%1#%2均衡").arg(test_index + 1).arg(((1 == charge_mode) ? tr("放电") : tr("充电"))))
+                         //                     .arg(test_current)
+                         .arg(CheckCurSlefAvg)
+                         .arg(is_error ? "FAIL" : "PASS");
             cmd.clear();
-            cmd.push_back(uint16_t(0xAA55));
-            cmd.push_back(uint16_t(0));
-            cmd.push_back(uint16_t(0));
-            set1_u16_value(current_addr, BMSP_VALUE_BALANCE_CLEAR, cmd, 0);
-
-            // 中断
+            cmd.push_back(uint16_t(0x0000 | current_addr));
+            cmd.push_back(0);
+            cmd.push_back(0);
+            set1_u16_value(current_addr, BMSP_VALUE_BALANCE_MODE_SETUP, cmd, 0);
             if (isStop) break;
-            // 成功则不再尝试
-            if (is_error == 0) break;
-        } while (--cnt);
-        msg_send(tr("通道%1 %2均衡%3,测量电流 %4,自检电流：%5")
-                     .arg(test_index + 1)
-                     .arg((1 == charge_mode) ? tr("放电") : tr("充电"))
-                     .arg((is_error ? tr("[异常]") : tr("合格")))
-                     .arg(CountCurAvg)
-                     .arg(CheckCurSlefAvg),
-                 is_error);
-        table << QString("<tr><td>%1</td><td>%2</td><td>-</td><td>%3</td><td>%4</td></tr>")
-                     .arg(++index)
-                     .arg(tr("%1#%2均衡").arg(test_index + 1).arg(((1 == charge_mode) ? tr("放电") : tr("充电"))))
-                     //                     .arg(test_current)
-                     .arg(CheckCurSlefAvg)
-                     .arg(is_error ? "FAIL" : "PASS");
-        cmd.clear();
-        cmd.push_back(uint16_t(0x0000 | current_addr));
-        cmd.push_back(0);
-        cmd.push_back(0);
-        set1_u16_value(current_addr, BMSP_VALUE_BALANCE_MODE_SETUP, cmd, 0);
-        if (isStop) break;
+        }
+
     }
+
     // 输出
     emit done(T_BALANCE_CHK, is_error);
 }
@@ -1071,7 +1716,69 @@ void TestWorker::slotBOMA_CHK() {
     emit done(T_BOMA_CHK, is_error);
 }
 void TestWorker::slotIO_CHK() {
-    if (cfg.test.bmuHwVer.startsWith("BMU4")) {
+    if (cfg.test.bmuHwVer == "BMU-KB16SA+A00") {
+        /* 改用 风扇输出PWM控制气溶胶DI口
+         * 1.读取当前状态
+         * 2.控制风扇开启，读取状态
+         * 3.控制风扇关闭，读取状态
+         */
+        int index = table.size();
+        memset(&test_data, 0, sizeof(test_data));
+        ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+        init_status = (test_data.Status >> 2) & 0x3;
+        if(init_status != 0x0&&init_status != 0x3)
+        {
+            msg_send(tr("IO状态初始化..."));
+            set_A00_fan_ctrl(current_addr,0x55,1);
+            memset(&test_data, 0, sizeof(test_data));
+            Sleep(100);
+            ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+
+        }
+        msg_send(tr("IO状态初始化成功"));
+        init_status = (test_data.Status >> 2) & 0x3;
+        uint8_t target_status = (~init_status) & 0x3;
+        qDebug() << tr("init_status %1 test_data.Status %2 target_status %3").arg(init_status, 2, 16).arg(test_data.Status, 4, 16).arg(target_status, 2, 16);
+        // qDebug() << "目标状态：" << QString::number(target_status, 16);
+        const int wait = cfg.test.delayAct;
+        time_t test_timeout = time(nullptr) + wait;
+
+        is_error = 1;
+        msg_send(tr("IO测试启动..."));
+        msg_send(tr("当前IO状态:%1 ,目标状态:%2").arg(init_status).arg(target_status));
+        emit update_data(3, this->init_status, wait);
+        do {
+            if ((init_status & 0b10) == 0b10) {  // 风扇已开启
+                set_A00_fan_ctrl(current_addr,0x44,1);
+            } else {  // 风扇已关闭
+                set_A00_fan_ctrl(current_addr,0x55,1);
+            }
+            // 读取待测板 模拟量数据
+            memset(&test_data, 0, sizeof(test_data));
+            ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+
+            this->current_status = (test_data.Status >> 2) & 0x3;
+            // qDebug()<< tr("current_status %1 test_data.Status %2").arg(current_status,4,16).arg(test_data.Status,4,16);
+
+            emit update_data(4, this->current_status, test_timeout - time(nullptr));
+            // qDebug()<< tr("current_status %1 test_data.Status %2").arg(current_status,4,16).arg(test_data.Status,4,16);
+            if (this->current_status == target_status) {
+                is_error = 0;
+                break;
+            }
+        } while (!isStop && (time(nullptr) < test_timeout));
+        emit update_data(5, this->current_status, 0);
+        msg_send(tr("当前IO状态：%2,测试结果：%3").arg(current_status).arg(is_error ? tr("失败") : tr("成功")), is_error);
+        table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td></tr>")
+                     .arg(++index)
+                     .arg(tr("IO测试"))
+                     .arg(current_status)
+                     .arg(init_status)
+                     .arg(is_error ? "FAIL" : "PASS");
+        emit done(T_IO_CHK, is_error);
+
+
+    }else if (cfg.test.bmuHwVer.startsWith("BMU4")) {
         /* 改用 风扇输出DO控制气溶胶DI口
          * 1.读取当前状态
          * 2.控制风扇开启，读取状态

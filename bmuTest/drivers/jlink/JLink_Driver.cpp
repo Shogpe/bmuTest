@@ -1,4 +1,4 @@
-#include "JLink_Driver.h"
+﻿#include "JLink_Driver.h"
 #include <QDebug>
 #include <QFileDialog>
 #include "myhelper.h"
@@ -93,7 +93,11 @@ uint32_t JLink_Driver::GetUidAddr(QString device) {
         return idAddr[STM32F1];
     } else if (device.startsWith("GD32F1")) {
         return idAddr[STM32F1];
-    } else {
+    } else if (device.startsWith("GD32F3")) {
+        return idAddr[STM32F1];
+    }else if (device.startsWith("STM32G0")) {
+        return idAddr[STM32G0];
+    }else{
         return 0;
     }
 }

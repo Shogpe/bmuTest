@@ -71,7 +71,7 @@ QGroupBox {
         <property name="geometry">
          <rect>
           <x>0</x>
-          <y>-321</y>
+          <y>0</y>
           <width>426</width>
           <height>721</height>
          </rect>
@@ -154,7 +154,17 @@ QGroupBox {
                 </item>
                 <item>
                  <property name="text">
+                  <string>STM32G030F6</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
                   <string>GD32F103C8</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>GD32F303VC</string>
                  </property>
                 </item>
                </widget>
@@ -183,6 +193,11 @@ QGroupBox {
                 <item>
                  <property name="text">
                   <string>BMU4.0</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>BMU-KB16SA+A00</string>
                  </property>
                 </item>
                </widget>

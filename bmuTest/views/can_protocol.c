@@ -1,4 +1,4 @@
-/*******************************************************************************
+﻿/*******************************************************************************
 *	         Copyright(c) 2017-2018, GreenPower Technology Co., Ltd.
 *					               ALL RIGHTS RESERVED
 *
@@ -36,7 +36,7 @@
  *								                   LOCAL DEFINES
  *==============================================================================*/
 BMSProtocol_TypeDef dv_BMSProtocol;
-
+BMSProtocolA00_TypeDef dv_BMSProtocolA00;
 /*
 ********************************************************************************
 *                             LOCAL FUNCTION PROTOTYPES
@@ -174,6 +174,68 @@ static bool BMSP_PacketUnpack( can_message_t* Msg, Packet_Typedef* recv_frame ) 
 	return true;
 }
 
+
+/*=============================================================================*
+ *	FUNCTION:BMSP_PacketPack
+ *	PURPOSE :终端设备的CAN通信协议组包程序
+ *	INPUT   :
+ *	DstAddr :整流模块地址
+ *  MsgType :信息类型
+ *	FrameNum:后续帧个数
+ *	CmdType :命令类型
+ *	pdta    :要发送的数据,4字节
+ *  RETURN  :None
+ * CALLS    :
+ *		       CharToFloat
+ * CALLED BY:
+ *		       TaskofCANComm
+ *=============================================================================*/
+static uint8_t BMSP_PacketPackA00( can_message_t * Msg, PacketA00_Typedef send_frame ) {
+    memset( Msg, 0, sizeof( can_message_t ) );
+    uint32_t u32MsgId = 0;
+    u32MsgId  |= (send_frame.idHeader | send_frame.idNext);
+    u32MsgId = (u32MsgId << 8) |  send_frame.idMsgType;
+    u32MsgId = (u32MsgId << 8) |  send_frame.idSrcAddr;
+    u32MsgId = (u32MsgId << 8) |  send_frame.idDstAddr;
+
+    Msg->id = u32MsgId;
+    Msg->IDE   = 1;
+    Msg->RTR   = 0;
+    Msg->dlc   = 8;
+
+    memcpy( &Msg->data, send_frame.u8Data, 8 );
+    return true;
+}
+
+/*=============================================================================*
+ *	FUNCTION : BMSP_MasterPacketUnpack
+ *	PURPOSE  : 终端设备的CAN通信协议解包程序
+ *	INPUT    :
+ *	Packet_Typedef: CAN协议数据包
+ *  RETURN   :
+ *	true     : 收到数据
+ *  false    : 接收超时
+ *  CALLED BY: TaskofCANComm
+ *=============================================================================*/
+static bool BMSP_PacketUnpackA00( can_message_t* Msg, PacketA00_Typedef* recv_frame ) {
+
+    if ( Msg->IDE != 1 ) return false;
+    if ( Msg->RTR != 0 ) return false;
+
+    recv_frame->idDstAddr = (uint8_t)Msg->id;
+    recv_frame->idSrcAddr = (uint8_t)(Msg->id >> 8);
+
+    recv_frame->idMsgType = (uint8_t)(Msg->id >> 16);
+    recv_frame->idHeader = ((uint8_t)(Msg->id >> 24)) & 0x1F;
+
+    recv_frame->idNext = recv_frame->idHeader&0x01;
+
+    memcpy( recv_frame->u8Data, &Msg->data, 8 );
+
+    return true;
+}
+
+
 /*=============================================================================*
  *	FUNCTION : Init_dv_BMSProtocol
  *	PURPOSE  : 初始化CAN协议转换接口
@@ -184,6 +246,9 @@ static bool BMSP_PacketUnpack( can_message_t* Msg, Packet_Typedef* recv_frame ) 
 void Init_dv_BMSProtocol( void ) {
     dv_BMSProtocol.packet_pack   = BMSP_PacketPack;
     dv_BMSProtocol.packet_unpack = BMSP_PacketUnpack;
+
+    dv_BMSProtocolA00.packet_pack   = BMSP_PacketPackA00;
+    dv_BMSProtocolA00.packet_unpack = BMSP_PacketUnpackA00;
 }
 
 /*******************************************************************************

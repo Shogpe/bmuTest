@@ -1,4 +1,4 @@
-#include "FirmwareManager.h"
+﻿#include "FirmwareManager.h"
 //#include <QtSql>
 #include "md5_encrypt.h"
 #include "myhelper.h"
@@ -47,6 +47,7 @@ void FirmwareManager::SignAndFlash(QString device) {
 bool FirmwareManager::ReadUUID(QString device, QByteArray &cpuid) {
     cpuid.clear();
     uint32_t ids[3] = {0};
+    qDebug()<<"-------------"<<device;
     if (!jlink->Init(device, ids)) {
         //        myHelper::ShowMessageBoxError("");
         return false;
@@ -69,6 +70,7 @@ bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray 
         if (file.open(QFile::ReadOnly)) {
             QByteArray data = file.readAll();
             file.close();
+            jlink->target_Reset();
             jlink->target_Erase();
             jlink->flashFirmware(0x8000000, data);
             data.clear();
