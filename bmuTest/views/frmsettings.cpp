@@ -1,9 +1,11 @@
-#include "frmsettings.h"
+﻿#include "frmsettings.h"
 #include <QDebug>
 #include <QScrollBar>
 #include <QSettings>
 #include <myHelper.h>
+#include "balsettingdialog.h"
 #include "ui_frmsettings.h"
+#include "balsettingdialog.h"
 
 frmSettings::frmSettings(QWidget* parent) : QDialog(parent), ui(new Ui::frmSettings) {
     ui->setupUi(this);
@@ -31,6 +33,7 @@ int frmSettings::load_config(Setting& cfg) {
     cfg.test.autoStart = settings->value("test/auto", false).toBool();
     cfg.test.saveCpuId = settings->value("test/SaveCpuId", false).toBool();
     cfg.test.autoFlash = settings->value("test/Flash", false).toBool();
+    cfg.test.batSimEn = settings->value("test/batSimEn",false).toBool();
     cfg.test.delayFlash = settings->value("test/delayFlash", 10).toInt();
     cfg.test.delayAct = settings->value("test/delayAct", 10).toInt();
     cfg.test.delayBalance = settings->value("test/delayBalance", 10).toInt();
@@ -52,6 +55,18 @@ int frmSettings::load_config(Setting& cfg) {
     cfg.set_balance_i = settings->value("cell/set_balance_i", "3").toDouble();
     cfg.cnt_balance = settings->value("cell/cnt_balance", "1").toInt();
     cfg.binDir = settings->value("binFileDir", "Data/firmware.bin").toString();
+
+    cfg.bSBaudrate = settings->value("batSim/bSBaudrate","19200").toString();
+    cfg.bSLicenseDir = settings->value("batSim/bSLicenseDir", "lib/simulator/License.txt").toString();
+    cfg.bsCellVoltSet = settings->value("batSim/bsCellVolt","3.3").toDouble();
+    cfg.bsCellCurrSet = settings->value("batSim/bsCellCurr","3.0").toDouble();
+    cfg.bsResSet = settings->value("batSim/bsResSet","10.0").toDouble();
+    cfg.bsTempSet = settings->value("batSim/bsTempSet","25.0").toDouble();
+    cfg.bsResIdx1Set = settings->value("batSim/bsResIdx1Set", "65").toInt();
+    cfg.bsResIdx2Set = settings->value("batSim/bsResIdx2Set", "96").toInt();
+
+    cfg.balSetDir = settings->value("cell/bsResIdx2Set", "Data/bal52config.csv").toString();
+
     settings->deleteLater();
     return 0;
 }
@@ -65,6 +80,8 @@ int frmSettings::save_config(Setting& cfg) {
     //    settings->setValue("test/SaveCpuId", ui->chkSaveCpuId->isChecked());
     settings->setValue("test/auto", cfg.test.autoStart);
     //    settings->setValue("test/type", ui->cbCPU->currentData().toString());
+    settings->setValue("test/batSimEn",cfg.test.batSimEn);
+
     settings->setValue("test/delayFlash", cfg.test.delayFlash);
     settings->setValue("test/delayAct", cfg.test.delayAct);
     settings->setValue("test/delayBalance", cfg.test.delayBalance);
@@ -88,6 +105,17 @@ int frmSettings::save_config(Setting& cfg) {
     settings->setValue("cell/cnt_balance", cfg.cnt_balance);  
     settings->setValue("binFileDir",cfg.binDir);
 
+    settings->setValue("batSim/bSBaudrate",cfg.bSBaudrate);
+    settings->setValue("batSim/bSLicenseDir",cfg.bSLicenseDir);
+    settings->setValue("batSim/bsCellVolt",cfg.bsCellVoltSet);
+    settings->setValue("batSim/bsCellCurr",cfg.bsCellCurrSet);
+    settings->setValue("batSim/bsResSet",cfg.bsResSet);
+    settings->setValue("batSim/bsTempSet",cfg.bsTempSet);
+    settings->setValue("batSim/bsResIdx1Set", cfg.bsResIdx1Set);
+    settings->setValue("batSim/bsResIdx2Set", cfg.bsResIdx2Set);
+
+    settings->setValue("cell/bsResIdx2Set", cfg.balSetDir);
+
     settings->deleteLater();
     return 0;
 }
@@ -101,6 +129,7 @@ int frmSettings::save_config() {
     settings->setValue("test/Flash", ui->chkFlash->isChecked());
     settings->setValue("test/SaveCpuId", ui->chkSaveCpuId->isChecked());
     settings->setValue("test/auto", ui->chkAuto->isChecked());
+    settings->setValue("test/batSimEn",ui->chkBatSimEn->isChecked());
     settings->setValue("test/type", ui->cbCPU->currentText());
 
     settings->setValue("test/delayFlash", ui->delayFlash->value());
@@ -127,6 +156,17 @@ int frmSettings::save_config() {
     settings->setValue("cell/cnt_balance", ui->cnt_balance->value());
     settings->setValue("binFileDir",ui->ledit_binDir->text());
 
+    settings->setValue("batSim/bSBaudrate",ui->cbBSBD->currentText());
+    settings->setValue("batSim/bSLicenseDir",ui->ledit_BSLicenseDir->text());
+    settings->setValue("batSim/bsCellVolt",ui->bsCellVolt->value());
+    settings->setValue("batSim/bsCellCurr",ui->bsCellCurr->value());
+    settings->setValue("batSim/bsResSet",ui->bsRes->value());
+    settings->setValue("batSim/bsTempSet",ui->bsTemp->value());
+    settings->setValue("batSim/bsResIdx1Set", ui->bsResIdx1->value());
+    settings->setValue("batSim/bsResIdx2Set", ui->bsResIdx2->value());
+
+    settings->setValue("cell/bsResIdx2Set", ui->ledit_BalSetDir->text());
+
     settings->deleteLater();    
     return 0;
 }
@@ -140,12 +180,16 @@ int frmSettings::load_ui() {
     ui->chkSnTip->setChecked(config.test.snTips);
     ui->chkSaveCpuId->setChecked(config.test.saveCpuId);
     ui->chkFlash->setChecked(config.test.autoFlash);
+    ui->chkBatSimEn->setChecked(config.test.batSimEn);
 
     ui->delayFlash->setValue(config.test.delayFlash);
     ui->delayAct->setValue(config.test.delayAct);
     ui->delayBalance->setValue(config.test.delayBalance);
     ui->ledit_binDir->setText(config.binDir);
     ui->fixRes->setValue(config.test.resFixValue);
+
+    ui->cbBSBD->setCurrentText(config.bSBaudrate);
+    ui->ledit_BSLicenseDir->setText(config.bSLicenseDir);
 
     //参数
     ui->n_cell->setValue(config.n_cell);
@@ -162,7 +206,15 @@ int frmSettings::load_ui() {
     ui->min_balance_i->setValue(config.min_balance_i);
     ui->max_balance_i->setValue(config.max_balance_i);
     ui->set_balance_i->setValue(config.set_balance_i);
-    ui->cnt_balance->setValue(config.cnt_balance);    
+    ui->cnt_balance->setValue(config.cnt_balance);
+    ui->bsCellVolt->setValue(config.bsCellVoltSet);
+    ui->bsCellCurr->setValue(config.bsCellCurrSet);
+    ui->bsRes->setValue(config.bsResSet);
+    ui->bsTemp->setValue(config.bsTempSet);
+    ui->bsResIdx1->setValue(config.bsResIdx1Set);
+    ui->bsResIdx2->setValue(config.bsResIdx2Set);
+
+    ui->ledit_BalSetDir->setText(config.balSetDir);
     return 0;
 }
 
@@ -235,4 +287,80 @@ void frmSettings::on_pB_FindBinDir_clicked()
 
     qDebug()<<tr("bin文件路径：") << binFileDirTemp;
 }
+
+
+void frmSettings::on_chkBatSimEn_stateChanged(int arg1)
+{
+    if(ui->chkBatSimEn->checkState() == Qt::Checked)
+    {
+        ui->grpBatSim->setEnabled(true);
+        qDebug()<<"启用电池模拟器";
+    }
+    else
+    {
+        ui->grpBatSim->setEnabled(false);
+        qDebug()<<"禁用电池模拟器";
+    }
+}
+
+
+void frmSettings::on_pB_FindBatSimLicense_clicked()
+{
+    QString runPath = QCoreApplication::applicationDirPath();//获取项目的根路径
+    QString licensePath = runPath + "/lib/simulator/";
+    QString binFileDirTemp = QFileDialog::getOpenFileName(this,tr("选择License"),licensePath,"Text Files(License.txt)",nullptr,QFileDialog::DontResolveSymlinks);
+    if(!binFileDirTemp.isEmpty())
+    {
+        ui->ledit_BSLicenseDir->setText(binFileDirTemp);
+    }
+
+    qDebug()<<tr("License文件路径：") << binFileDirTemp;
+}
+
+
+void frmSettings::on_pB_BatSimRegister_clicked()
+{
+    QString runPath = QCoreApplication::applicationDirPath();//获取项目的根路径
+    QString registerExe = runPath + "/lib/simulator/RegisterKeyTool.exe";
+    QProcess process(this);
+    process.startDetached(registerExe);
+}
+
+
+void frmSettings::on_pB_FindBalSet_clicked()
+{
+    QString runPath = QCoreApplication::applicationDirPath();//获取项目的根路径
+    QString setPath = runPath + "/Data/";
+    QString binFileDirTemp = QFileDialog::getOpenFileName(this,tr("选择液冷均衡配置"),setPath,"Text Files(bal52config.csv)",nullptr,QFileDialog::DontResolveSymlinks);
+    if(!binFileDirTemp.isEmpty())
+    {
+        ui->ledit_BalSetDir->setText(binFileDirTemp);
+    }
+
+    qDebug()<<tr("均衡配置文件文件路径：") << binFileDirTemp;
+}
+
+void frmSettings::on_pB_EditBalSet_clicked()
+{
+    balSettingDialog *d = new balSettingDialog(ui->ledit_BalSetDir->text());
+    d->exec();
+    d->raise();
+    d->deleteLater();
+}
+
+void frmSettings::on_bmuHwVer_currentTextChanged(const QString &arg1)
+{
+    if(arg1.startsWith("BMU-KB52SA")){
+        ui->ledit_BalSetDir->setEnabled(true);
+        ui->pB_FindBalSet->setEnabled(true);
+        ui->pB_EditBalSet->setEnabled(true);
+    }else{
+        ui->ledit_BalSetDir->setEnabled(false);
+        ui->pB_FindBalSet->setEnabled(false);
+        ui->pB_EditBalSet->setEnabled(false);
+    }
+}
+
+
+
 

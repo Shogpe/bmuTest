@@ -1,4 +1,4 @@
-// This file is a part of "Candle" application.
+﻿// This file is a part of "Candle" application.
 // Copyright 2015-2016 Hayrullin Denis Ravilevich
 
 #ifndef FRMSETTINGS_H
@@ -31,6 +31,7 @@ class frmSettings : public QDialog {
             bool autoFlash;
             bool snTips;
             bool saveCpuId;
+            bool batSimEn;
             int delayFlash;
             int delayAct;
             int delayBalance;
@@ -57,6 +58,17 @@ class frmSettings : public QDialog {
 
         int cnt_balance;
 		QString binDir;
+
+        QString bSBaudrate;
+        QString bSLicenseDir;
+        double  bsCellVoltSet;
+        double  bsCellCurrSet;
+        double  bsResSet;
+        double  bsTempSet;
+        int     bsResIdx1Set;
+        int     bsResIdx2Set;
+
+        QString balSetDir;
     };
     int exec();
 
@@ -78,6 +90,18 @@ class frmSettings : public QDialog {
     void on_cmdDefaults_clicked();
 
     void on_pB_FindBinDir_clicked();
+
+    void on_chkBatSimEn_stateChanged(int arg1);
+
+    void on_pB_FindBatSimLicense_clicked();
+
+    void on_pB_BatSimRegister_clicked();
+
+    void on_pB_FindBalSet_clicked();
+
+    void on_bmuHwVer_currentTextChanged(const QString &arg1);
+
+    void on_pB_EditBalSet_clicked();
 
 private:
     Ui::frmSettings *ui;
