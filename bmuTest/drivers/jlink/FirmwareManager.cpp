@@ -56,6 +56,18 @@ bool FirmwareManager::ReadUUID(QString device, QByteArray &cpuid) {
     jlink->probe_Disconnect();
     return false;
 }
+bool FirmwareManager::ReadUUID(QString device, QByteArray &cpuid, QString sn) {
+    cpuid.clear();
+    uint32_t ids[3] = {0};
+    qDebug()<<"-------------"<< device  << sn;
+    if (!jlink->Init(device, ids, sn.toUInt())) {
+        //        myHelper::ShowMessageBoxError("");
+        return false;
+    }
+    cpuid.append((const char *)ids, sizeof(ids));
+    jlink->probe_Disconnect();
+    return false;
+}
 bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray &cpuid) {
     cpuid.clear();
     uint32_t ids[3] = {0};
@@ -81,6 +93,39 @@ bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray 
     jlink->probe_Disconnect();
     return false;
 }
+
+bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray &cpuid, QString sn) {
+    cpuid.clear();
+    uint32_t ids[3] = {0};
+
+    if (!jlink->Init(device, ids, sn.toUInt())) {
+        //        myHelper::ShowMessageBoxError("");
+        return false;
+    }
+
+    cpuid.append((const char *)ids, sizeof(ids));
+    qDebug()<< "-----------------";
+    if (!fileName.isEmpty()) {
+        QFile file(fileName);
+        if (file.open(QFile::ReadOnly)) {
+            QByteArray data = file.readAll();
+            file.close();
+            jlink->target_Reset();
+            jlink->target_Erase();
+
+            jlink->flashFirmware(0x8000000, data);
+            data.clear();
+            jlink->target_Reset();
+            jlink->target_Reset();
+            jlink->target_Reset();
+            jlink->probe_Disconnect();
+            return true;
+        }
+    }
+    jlink->probe_Disconnect();
+    return false;
+}
+
 QByteArray FirmwareManager::GetFirmwareFromFile() {
     QByteArray data;
     // 烧写

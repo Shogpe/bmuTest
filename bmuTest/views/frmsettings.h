@@ -8,6 +8,7 @@
 #include <QListWidgetItem>
 #include <QMessageBox>
 
+#define REGISTRATION_REQUIRED 0
 namespace Ui {
 class frmSettings;
 }
@@ -26,9 +27,11 @@ class frmSettings : public QDialog {
         struct _test_setting {
             QString user;
             QString type;
+            QString type2;
             QString bmuHwVer;
             bool autoStart;
             bool autoFlash;
+            bool flashx2;
             bool snTips;
             bool saveCpuId;
             bool batSimEn;
@@ -58,6 +61,7 @@ class frmSettings : public QDialog {
 
         int cnt_balance;
 		QString binDir;
+        QString binDir2;
 
         QString bSBaudrate;
         QString bSLicenseDir;
@@ -67,8 +71,12 @@ class frmSettings : public QDialog {
         double  bsTempSet;
         int     bsResIdx1Set;
         int     bsResIdx2Set;
+        bool    bsResChk;
 
         QString balSetDir;
+
+        QString jlinkSn1;
+        QString jlinkSn2;
     };
     int exec();
 
@@ -79,6 +87,7 @@ class frmSettings : public QDialog {
     int save_config();//点击配置界面的保存按钮使用
     int load_ui();
 
+    void flash_Sel_Item_Show(bool f);
    protected:
    private slots:
     void onScrollBarValueChanged(int value);
@@ -102,6 +111,16 @@ class frmSettings : public QDialog {
     void on_bmuHwVer_currentTextChanged(const QString &arg1);
 
     void on_pB_EditBalSet_clicked();
+
+    void on_chkFlash_stateChanged(int arg1);
+
+    void on_chkFlashx2_stateChanged(int arg1);
+
+    void on_pB_FindBinDir2_clicked();
+
+    void on_pB_SelJlink1_clicked();
+
+    void on_pB_SelJlink2_clicked();
 
 private:
     Ui::frmSettings *ui;

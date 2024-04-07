@@ -2,7 +2,7 @@
 #include <QLibrary>
 #define RESOLVE_FUNC(func, name) reinterpret_cast<decltype(func)>(simulator_lib->resolve(name))
 
-#define REGISTRATION_REQUIRED 0
+
 
 typedef enum{
     BatSim_Err_OK = 0x00,
@@ -40,6 +40,7 @@ public:
     int resId1;
     int resId2;
     int resSet;//Ω
+    bool bsResChk;
 
     bool resConnectedFlag;//如果连接成功就用模拟电阻
 

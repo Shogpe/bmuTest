@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>573</width>
+    <width>639</width>
     <height>456</height>
    </rect>
   </property>
@@ -71,9 +71,9 @@ QGroupBox {
         <property name="geometry">
          <rect>
           <x>0</x>
-          <y>-167</y>
-          <width>447</width>
-          <height>937</height>
+          <y>-627</y>
+          <width>523</width>
+          <height>1031</height>
          </rect>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_4">
@@ -134,44 +134,6 @@ QGroupBox {
              </layout>
             </item>
             <item>
-             <layout class="QHBoxLayout" name="horizontalLayout_4" stretch="0,1">
-              <item>
-               <widget class="QLabel" name="label_3">
-                <property name="text">
-                 <string>BMU型号</string>
-                </property>
-               </widget>
-              </item>
-              <item>
-               <widget class="QComboBox" name="cbCPU">
-                <property name="editable">
-                 <bool>true</bool>
-                </property>
-                <item>
-                 <property name="text">
-                  <string>STM32F103RC</string>
-                 </property>
-                </item>
-                <item>
-                 <property name="text">
-                  <string>STM32G030F6</string>
-                 </property>
-                </item>
-                <item>
-                 <property name="text">
-                  <string>GD32F103C8</string>
-                 </property>
-                </item>
-                <item>
-                 <property name="text">
-                  <string>GD32F303VC</string>
-                 </property>
-                </item>
-               </widget>
-              </item>
-             </layout>
-            </item>
-            <item>
              <layout class="QHBoxLayout" name="horizontalLayout_5" stretch="0,1">
               <item>
                <widget class="QLabel" name="label_4">
@@ -210,6 +172,44 @@ QGroupBox {
              </layout>
             </item>
             <item>
+             <layout class="QHBoxLayout" name="horizontalLayout_4" stretch="0,1">
+              <item>
+               <widget class="QLabel" name="label_3">
+                <property name="text">
+                 <string>BMU型号</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QComboBox" name="cbCPU">
+                <property name="editable">
+                 <bool>true</bool>
+                </property>
+                <item>
+                 <property name="text">
+                  <string>STM32F103RC</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>STM32G030F6</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>GD32F103C8</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>GD32F303VC</string>
+                 </property>
+                </item>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
              <layout class="QHBoxLayout" name="horizontalLayout_7" stretch="0,0,0">
               <item>
                <widget class="QLabel" name="label_6">
@@ -230,6 +230,96 @@ QGroupBox {
               </item>
              </layout>
             </item>
+            <item>
+             <layout class="QHBoxLayout" name="hl_cpu_2" stretch="0,1">
+              <item>
+               <widget class="QLabel" name="label_cpu2">
+                <property name="text">
+                 <string>液冷底板型号</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QComboBox" name="cbCPU2">
+                <property name="editable">
+                 <bool>true</bool>
+                </property>
+                <item>
+                 <property name="text">
+                  <string>STM32G030F6</string>
+                 </property>
+                </item>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="hl_fw_2" stretch="0,0,0">
+              <item>
+               <widget class="QLabel" name="label_fw2">
+                <property name="text">
+                 <string>液冷底板固件路径</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLineEdit" name="ledit_binDir2"/>
+              </item>
+              <item>
+               <widget class="QPushButton" name="pB_FindBinDir2">
+                <property name="text">
+                 <string>浏览</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="hl_fw_4" stretch="0,0,0,0,0,0">
+              <item>
+               <widget class="QLabel" name="label_bd1">
+                <property name="text">
+                 <string>上板烧录jlink</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLineEdit" name="ledit_jlinkSn1">
+                <property name="enabled">
+                 <bool>false</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="pB_SelJlink1">
+                <property name="text">
+                 <string>选择</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="label_bd2">
+                <property name="text">
+                 <string>下板烧录jlink</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLineEdit" name="ledit_jlinkSn2">
+                <property name="enabled">
+                 <bool>false</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="pB_SelJlink2">
+                <property name="text">
+                 <string>选择</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
            </layout>
           </widget>
          </item>
@@ -239,6 +329,20 @@ QGroupBox {
             <string>功能</string>
            </property>
            <layout class="QGridLayout" name="gridLayout_3">
+            <item row="0" column="1">
+             <widget class="QCheckBox" name="chkFlash">
+              <property name="text">
+               <string>自动烧录</string>
+              </property>
+             </widget>
+            </item>
+            <item row="4" column="0">
+             <widget class="QCheckBox" name="chkSaveCpuId">
+              <property name="text">
+               <string>保存CPU序列号</string>
+              </property>
+             </widget>
+            </item>
             <item row="0" column="0">
              <widget class="QCheckBox" name="chkAuto">
               <property name="enabled">
@@ -249,31 +353,24 @@ QGroupBox {
               </property>
              </widget>
             </item>
-            <item row="0" column="1">
-             <widget class="QCheckBox" name="chkFlash">
-              <property name="text">
-               <string>自动烧录</string>
-              </property>
-             </widget>
-            </item>
-            <item row="3" column="0">
-             <widget class="QCheckBox" name="chkSaveCpuId">
-              <property name="text">
-               <string>保存CPU序列号</string>
-              </property>
-             </widget>
-            </item>
-            <item row="1" column="0">
+            <item row="2" column="0">
              <widget class="QCheckBox" name="chkSnTip">
               <property name="text">
                <string>序列号提示</string>
               </property>
              </widget>
             </item>
-            <item row="1" column="1">
+            <item row="4" column="1">
              <widget class="QCheckBox" name="chkBatSimEn">
               <property name="text">
                <string>启用电池模拟器</string>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="1">
+             <widget class="QCheckBox" name="chkFlashx2">
+              <property name="text">
+               <string>液冷上下板同时烧录</string>
               </property>
              </widget>
             </item>
@@ -973,6 +1070,13 @@ QGroupBox {
                  </size>
                 </property>
                </spacer>
+              </item>
+              <item>
+               <widget class="QCheckBox" name="chkResBox">
+                <property name="text">
+                 <string>启用电阻箱</string>
+                </property>
+               </widget>
               </item>
               <item>
                <widget class="QLabel" name="label_23">

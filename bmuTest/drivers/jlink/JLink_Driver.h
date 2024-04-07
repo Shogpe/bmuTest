@@ -41,6 +41,7 @@ class JLink_Driver {
 
     bool IsLoaded() const { return m_Library->isLoaded(); }
     bool Init(QString device, uint32_t* ids);
+    bool Init(QString device, uint32_t* ids, uint32_t sn );
     uint32_t GetUidAddr(QString device);
 
    private:

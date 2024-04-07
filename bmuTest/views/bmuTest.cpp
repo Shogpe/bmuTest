@@ -8,6 +8,7 @@
 #include "maskwidget.h"
 #include "myhelper.h"
 #include "ui_bmuTest.h"
+#include "FirmwareManager.h"
 
 bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
     ui->setupUi(this);
@@ -66,6 +67,7 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
     });
     connect(m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
     connect(this, &bmuTest::doTest, m_worker, &TestWorker::doTest);
+    connect(this, &bmuTest::doFlashOnly, m_worker, &TestWorker::doFlashOnly);
     connect(m_worker, &TestWorker::done, this, &bmuTest::testDone);
     m_worker->moveToThread(m_thread);
     m_thread->start();
@@ -244,14 +246,43 @@ void bmuTest::btn_clicked() {
         set->exec();
         set->deleteLater();
     } else if (btn->objectName() == "btnReadCPUID") {
-        QString device = QSettings("config.ini", QSettings::IniFormat).value("test/type", "STM32F103RC").toString();
-        QByteArray cpuids;
-        FirmwareManager::instance().ReadUUID(device, cpuids);
-        if (cpuids.length() == 0) {
-            log_to_widget("read cpu id failed.", 1);
-        } else {
-            log_to_widget(QString("Cpu Id:%1").arg(QString(cpuids.toHex())), 0);
+        QString hdw = QSettings("config.ini", QSettings::IniFormat).value("test/bmuHwVer", "BMU3.0").toString();
+        bool flashx2 = QSettings("config.ini", QSettings::IniFormat).value("test/flashx2", false).toBool();
+        if(hdw.startsWith("BMU-KB52SA")&&flashx2){
+            //读两个
+            QString device = QSettings("config.ini", QSettings::IniFormat).value("test/type", "GD32F303VC").toString();
+            QString device2 = QSettings("config.ini", QSettings::IniFormat).value("test/type2", "STM32G030F6").toString();
+
+            QString sn = QSettings("config.ini", QSettings::IniFormat).value("jlink/jlinkSn1", "0").toString();
+            QString sn2 = QSettings("config.ini", QSettings::IniFormat).value("jlink/jlinkSn2", "0").toString();
+
+            QByteArray cpuids;
+            FirmwareManager::instance().ReadUUID(device, cpuids, sn);
+            if (cpuids.length() == 0) {
+                log_to_widget("读上板cpu ID失败.", 1);
+            } else {
+                log_to_widget(QString("上板 Cpu Id:%1").arg(QString(cpuids.toHex())), 0);
+            }
+
+            cpuids.clear();
+            FirmwareManager::instance().ReadUUID(device2, cpuids, sn2);
+            if (cpuids.length() == 0) {
+                log_to_widget("读底板cpu ID失败.", 1);
+            } else {
+                log_to_widget(QString("底板 Cpu Id:%1").arg(QString(cpuids.toHex())), 0);
+            }
+        }else{
+            //读一个
+            QString device = QSettings("config.ini", QSettings::IniFormat).value("test/type", "STM32F103RC").toString();
+            QByteArray cpuids;
+            FirmwareManager::instance().ReadUUID(device, cpuids);
+            if (cpuids.length() == 0) {
+                log_to_widget("read cpu id failed.", 1);
+            } else {
+                log_to_widget(QString("Cpu Id:%1").arg(QString(cpuids.toHex())), 0);
+            }
         }
+
     }
     qDebug() << btn->objectName();
 }
@@ -334,6 +365,16 @@ void bmuTest::testDone(int state, int error) {
         case TestWorker::T_IO_CHK: {
             m_worker->slotExit((findTreeItemState(tr("测试项目")) != Qt::Checked));
             state = TestWorker::T_EXIT;
+        } break;
+        case TestWorker::T_FLASHONLY:{
+            if (error) {
+                log_to_widget(tr("烧录失败，放弃测试！"), error);
+
+            }else{
+                log_to_widget(tr("烧录成功！"), error);
+            }
+            state = TestWorker::T_EXIT;
+            break;
         } break;
         case TestWorker::T_EXIT: {
             if (error == 0) {
@@ -439,4 +480,9 @@ void bmuTest::on_pb_debug_clicked()
     savelog.show();
 }
 
+
+void bmuTest::on_btnFlashOnly_clicked()
+{
+    emit doFlashOnly();
+}
 

@@ -34,7 +34,7 @@ int _UnsecureDialog(const char* title, const char* message, uint32_t flags) {
 }
 static void _LogHandler(const char* sLog) { qDebug() << "_LogHandler" << sLog; }
 static void _ErrorOutHandler(const char* sError) { myHelper::ShowMessageBoxError(sError, QObject::tr("J-Link")); }
-bool JLink_Driver::Init(QString device, uint32_t* ids) {
+bool JLink_Driver::Init(QString device, uint32_t* ids ) {
     if (!m_Library) {
         myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化：内存错误！"));
         return false;
@@ -48,16 +48,88 @@ bool JLink_Driver::Init(QString device, uint32_t* ids) {
     }
     disableDialog();
     const char* sError;
+
     sError = probe_ConnectEx(_LogHandler, _ErrorOutHandler);
     if (sError) {
         _ErrorOutHandler(sError);
         return false;
     }
+
     probe_SetErrorCallback(_ErrorOutHandler);
     probe_SetWarningCallback(_ErrorOutHandler);
     probe_SetHookUnsecureDialog(_UnsecureDialog);
     if (probe_IsConnected()) {
         qDebug() << probe_GetSerialNumber();
+        JLink_Types::ErrorCode rc;
+        char buf[1024];
+        rc = target_SelectInterface(JLink_Types::TargetInterface::SWD);
+        if (rc != JLink_Types::ErrorCode::OK) {
+            qDebug() << ErrorCodeToString(rc);
+            myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化(SWD):") + ErrorCodeToString(rc));
+        }
+        rc = probe_ExecuteCommand((const char*)QString("device ").append(device).toLatin1(), buf, sizeof(buf));
+        if (rc != JLink_Types::ErrorCode::OK) {
+            qDebug() << ErrorCodeToString(rc) << buf;
+            myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化:") + ErrorCodeToString(rc));
+            return false;
+        }
+        qDebug() << device;
+
+        uint32_t uid_addr = GetUidAddr(device);
+        int rc1 = target_ReadMemory_32(uid_addr, 3, ids, (uint8_t*)buf);
+        qDebug() << rc1 << " status:" << buf << hex << ids[0] << ids[1] << ids[2];
+        if (rc1 != 3 || uid_addr == 0) {
+            myHelper::ShowMessageBoxError(QObject::tr("无法完成初始化:无法识别MCU"), QObject::tr("下载器"));
+            return false;
+        }
+    }
+    return true;
+}
+
+bool JLink_Driver::Init(QString device, uint32_t* ids, uint32_t sn ) {
+    if (!m_Library) {
+        myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化：内存错误！"));
+        return false;
+    }
+    if (!m_Library->isLoaded()) {
+        m_Library->load();
+        if (!m_Library->isLoaded()) {
+            myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化:") + m_Library->errorString());
+            return false;
+        }
+    }
+    disableDialog();
+    const char* sError;
+    //---------------------------
+    JLink_Types::ErrorCode temp;
+    bool snError = true;
+
+    for(int cnt = 0;cnt < 5;cnt++){
+        temp = probe_SelectBySerialNumber_USB(sn);
+        if(temp == JLink_Types::ErrorCode::OK){
+            snError = false;
+            break;
+        }
+    }
+    if(snError ){
+        qDebug()<<"选用不可用的序列号"<<sn<<":"<<int(temp);
+//        myHelper::ShowMessageBoxError(QObject::tr("下载器选用失败:") + QString::number(int(temp)));
+//        return false;
+    }else{
+        qDebug()<<"选用正常的序列号"<<sn;
+    }
+    //----------------------
+    sError = probe_ConnectEx(_LogHandler, _ErrorOutHandler);
+    if (sError) {
+        _ErrorOutHandler(sError);
+        return false;
+    }
+
+    probe_SetErrorCallback(_ErrorOutHandler);
+    probe_SetWarningCallback(_ErrorOutHandler);
+    probe_SetHookUnsecureDialog(_UnsecureDialog);
+    if (probe_IsConnected()) {
+        //qDebug() << probe_GetSerialNumber();
         JLink_Types::ErrorCode rc;
         char buf[1024];
         rc = target_SelectInterface(JLink_Types::TargetInterface::SWD);
@@ -242,10 +314,10 @@ void JLink_Driver::flashFirmware(uint32_t addr, QByteArray data) {
             rc = (JLink_Types::ErrorCode)target_WriteVerifyMemory(addr, data.size(), data.constData(), 0);  // Download file (into flash).
             target_EndDownload();                                                                           // Indicates end of flash download
             if (data.size() == int(rc)) {
-                qDebug() << data.size();
+                qDebug() << "data size:" << data.size();
                 rc = target_Reset();
                 if (rc != JLink_Types::ErrorCode::OK) {
-                    qDebug() << ErrorCodeToString(rc);
+                    qDebug() << "download error" << ErrorCodeToString(rc);
                 }
                 target_Run();
                 return;

@@ -1,5 +1,8 @@
-#pragma once
+﻿#pragma once
+#include <cstdint>
 #include "Utils.h"
+
+
 namespace JLink_Types {
 using FlashProgressCallback = void (*)(const char* action, const char* prog, int percentage);
 using LogCallback = void (*)(const char* str);
@@ -1063,7 +1066,7 @@ struct SpeedInfo {
 
 struct ProbeInfo {
     uint32_t serialNumber;
-    HostInterfaceType interface;
+    HostInterfaceType interface_t;
     uint32_t usbAddress;
     uint8_t ipAddress[4];
     uint8_t _pad0[12];
@@ -1121,13 +1124,13 @@ enum class SWO_Interface : uint32_t {
 
 struct SWO_StartInfo {
     uint32_t structSize;
-    SWO_Interface interface;
+    SWO_Interface interface_t;
     uint32_t speed;  // Hz (0 = auto)
 };
 
 struct SWO_SpeedInfo {
     uint32_t structSize;
-    SWO_Interface interface;
+    SWO_Interface interface_t;
     uint32_t baseClock;
     uint32_t minDivider;
     uint32_t maxDivider;

@@ -11,6 +11,7 @@
 #include "mustache.h"
 #include "myhelper.h"
 #include "balsettingdialog.h"
+#include "FirmwareManager.h"
 
 #ifndef MIN
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
@@ -277,6 +278,7 @@ int TestWorker::connect_bat_sim(){
     batSim->currSet = int(cfg.bsCellCurrSet*1000);
     batSim->resId1 = cfg.bsResIdx1Set;
     batSim->resId2 = cfg.bsResIdx2Set;
+    batSim->bsResChk = cfg.bsResChk;
     batSim->batNum = cfg.n_cell;
     batSim->resSet = cfg.bsResSet*1000;
     batSim->lfPath = cfg.bSLicenseDir;
@@ -697,6 +699,32 @@ std::vector<uint16_t> TestWorker::set_A00_fan_ctrl(uint8_t addr,uint8_t mode, bo
     }else{
         msg.data[5] = 0x44;
         msg.data[6] = 0U;
+    }
+
+    m_mutex.lock();
+    m_can->Write(msg);//no replay
+    m_mutex.unlock();
+    return value;
+}
+
+std::vector<uint16_t> TestWorker::set_52_Addr_Out_ctrl(uint8_t addr,bool mode, bool ptp) {
+    std::vector<uint16_t> value;
+    value.clear();
+    can_message_t msg;
+    //清均衡故障
+    msg.id = gen_id_a00(0xD0,0xf1,addr,0x00,ptp);//ptp,A1指令，配置风扇状态
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+    memset(msg.data, 0, msg.dlc);
+    msg.data[0] = 0xc8;
+    msg.data[1] = 0x02;
+    if(mode == true){
+        msg.data[2] = 0x01;
+
+    }else{
+        msg.data[2] = 0x02;
+
     }
 
     m_mutex.lock();
@@ -1264,9 +1292,6 @@ void TestWorker::slotInit(QString serial_no) {
         emit showMsg(0, tr("CAN 接口打开失败！请检查。"));
     }
 
-
-
-
     while (m_can->GetBufferLen()) {
         qDebug() << "clear...";
         can_message_t msg;
@@ -1278,23 +1303,123 @@ void TestWorker::slotInit(QString serial_no) {
 int TestWorker::slotFlash() {
     is_error = 0;
     if (cfg.test.autoFlash) {
-        if (QFile::exists(cfg.binDir)) {
-            if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids)) {
+        if(cfg.test.flashx2){
+
+            //检查jlink
+            if(cfg.jlinkSn2.startsWith(cfg.jlinkSn1)){
                 is_error = 1;
-                msg_send(tr("烧录出错!!!"), is_error);
-            } else {
-                msg_send(tr("完成，等待启动..."));
-                myHelper::Sleep(2 * 1000);
+                msg_send(tr("未进行烧录，请不要将两块板配置为同一个jlink"), is_error);
             }
-        } else {
-            is_error = 1;
-            msg_send(tr("烧录文件不存在!!!"), is_error);
+
+
+
+            //烧录底板
+            if ((!is_error)&&QFile::exists(cfg.binDir2)) {
+
+                if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type2, cfg.binDir2, cpuids2, cfg.jlinkSn2)) {
+                    is_error = 1;
+                    msg_send(tr("底板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线"), is_error);
+                } else {
+                    msg_send(tr("底板完成，等待烧录上板..."));
+                    myHelper::Sleep(2 * 1000);
+                }
+            } else {
+                is_error = 1;
+                msg_send(tr("烧录文件不存在!!!"), is_error);
+            }
+
+            //烧录上板
+            if ((!is_error)&&QFile::exists(cfg.binDir)) {
+
+                if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids, cfg.jlinkSn1)) {
+                    is_error = 1;
+                    msg_send(tr("上板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线"), is_error);
+                } else {
+                    msg_send(tr("上板完成，等待启动..."));
+                    myHelper::Sleep(2 * 1000);
+                }
+            } else {
+                is_error = 1;
+                msg_send(tr("烧录文件不存在!!!"), is_error);
+            }
+
+        }else{
+            if (QFile::exists(cfg.binDir)) {
+                if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids)) {
+                    is_error = 1;
+                    msg_send(tr("烧录出错!!!"), is_error);
+                } else {
+                    msg_send(tr("完成，等待启动..."));
+                    myHelper::Sleep(2 * 1000);
+                }
+            } else {
+                is_error = 1;
+                msg_send(tr("烧录文件不存在!!!"), is_error);
+            }
         }
     } else {
     }
     emit done(T_FLASH, is_error);
     return is_error;
 }
+
+int TestWorker::slotFlashOnly() {
+    is_error = 0;
+    if (cfg.test.autoFlash) {
+        if(cfg.test.flashx2){
+            //烧录底板
+            if (QFile::exists(cfg.binDir2)) {
+
+                if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type2, cfg.binDir2, cpuids2, cfg.jlinkSn2)) {
+                    is_error = 1;
+                    msg_send(tr("底板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线"), is_error);
+                } else {
+                    msg_send(tr("底板烧录完成，等待烧录上板..."));
+                    myHelper::Sleep(2 * 1000);
+                }
+            } else {
+                is_error = 1;
+                msg_send(tr("烧录文件不存在!!!"), is_error);
+            }
+
+            //烧录上板
+            if(!is_error){
+                if (QFile::exists(cfg.binDir)) {
+
+                    if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids, cfg.jlinkSn1)) {
+                        is_error = 1;
+                        msg_send(tr("上板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线"), is_error);
+                    } else {
+                        msg_send(tr("上板烧录完成！"));
+                        myHelper::Sleep(2 * 1000);
+                    }
+                } else {
+                    is_error = 1;
+                    msg_send(tr("烧录文件不存在!!!"), is_error);
+                }
+            }
+
+        }else{
+            if (QFile::exists(cfg.binDir)) {
+                if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids)) {
+                    is_error = 1;
+                    msg_send(tr("烧录出错!!!"), is_error);
+                } else {
+                    msg_send(tr("完成，等待启动..."));
+                    myHelper::Sleep(2 * 1000);
+                }
+            } else {
+                is_error = 1;
+                msg_send(tr("烧录文件不存在!!!"), is_error);
+            }
+        }
+    } else {
+    }
+    emit done(T_FLASHONLY, is_error);
+    return is_error;
+}
+
+
 void TestWorker::slotAIcheck() {
     msg_send(tr("模拟量测试开始..."));
     int index = table.size();
@@ -1780,8 +1905,17 @@ void TestWorker::slotBALANCE_CHK() {
                         if(idxErrorFlag[idx] == 0){
                             continue;
                         }
+                        int chId = (1 + idx);
+                        if(cfg.test.batSimEn){
+                            float fVolt = 0;
+                            float fCurrent = 0;
+                            //读模拟电池电流
+                            batSim->BatBoxGetVoltAndCurr(chId , fVolt, fCurrent);
+                            test_current[idx] = QString::number(fCurrent/1000,'f',2).toDouble();
+                        }else{
+                            test_current[idx] = (bmu2_data.Ucell[idx] - bmu1_data.Ucell[idx]) * 1000 / (cfg.test.resFixValue);
+                        }
 
-                        test_current[idx] = (bmu2_data.Ucell[idx] - bmu1_data.Ucell[idx]) * 1000 / (cfg.test.resFixValue);
                         //qDebug()<<bmu2_data.Ucell[idx] << "-" << bmu1_data.Ucell[idx] << "/" << cfg.test.resFixValue;
                         //qDebug()<< idx+1 <<" 测量电流 = "<<test_current[idx] <<" 自检电流 = "<<test_data.BalIchA00[idx];
                         if (test_data.BalIchA00[idx] > 0.5 && test_current[idx] > 0.5 && test_data.BalIchA00[idx] < 5 && test_current[idx] < 5) {
@@ -2106,9 +2240,54 @@ void TestWorker::slotBOMA_CHK() {
 }
 void TestWorker::slotIO_CHK() {
     if(cfg.test.bmuHwVer.startsWith("BMU-KB52SA")){
-        is_error = 0;
+        int index = table.size();
+        memset(&test_data, 0, sizeof(test_data));
+        ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+        init_status = (test_data.Status >> 2) & 0x3;
+
+        uint8_t target_status = (~init_status) & 0x3;
+        qDebug() << tr("init_status %1 test_data.Status %2 target_status %3").arg(init_status, 2, 16).arg(test_data.Status, 4, 16).arg(target_status, 2, 16);
+        // qDebug() << "目标状态：" << QString::number(target_status, 16);
+        const int wait = cfg.test.delayAct;
+        time_t test_timeout = time(nullptr) + wait;
+
+        is_error = 1;
+        msg_send(tr("IO测试启动..."));
+        msg_send(tr("当前IO状态:%1 ,目标状态:%2").arg(init_status).arg(target_status));
+        emit update_data(3, this->init_status, wait);
+        do {
+            if ((init_status & 0b10) == 0b10) {  // ADDR OUT 当前为L
+                set_52_Addr_Out_ctrl(current_addr, true, 1);
+                msg_send(tr("控制ADDR OUT输出H"));
+            } else {  // ADDR OUT 当前为H
+                set_52_Addr_Out_ctrl(current_addr, false, 1);
+                msg_send(tr("控制ADDR OUT输出L"));
+            }
+            // 读取待测板 模拟量数据
+            memset(&test_data, 0, sizeof(test_data));
+            ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+
+            this->current_status = (test_data.Status >> 2) & 0x3;
+            // qDebug()<< tr("current_status %1 test_data.Status %2").arg(current_status,4,16).arg(test_data.Status,4,16);
+
+            emit update_data(4, this->current_status, test_timeout - time(nullptr));
+            // qDebug()<< tr("current_status %1 test_data.Status %2").arg(current_status,4,16).arg(test_data.Status,4,16);
+            if (this->current_status == target_status) {
+                is_error = 0;
+                break;
+            }
+        } while (!isStop && (time(nullptr) < test_timeout));
+        emit update_data(5, this->current_status, 0);
+        msg_send(tr("当前IO状态：%2,测试结果：%3").arg(current_status).arg(is_error ? tr("失败") : tr("成功")), is_error);
+        table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td></tr>")
+                     .arg(++index)
+                     .arg(tr("IO测试"))
+                     .arg(current_status)
+                     .arg(init_status)
+                     .arg(is_error ? "FAIL" : "PASS");
         emit done(T_IO_CHK, is_error);
-        return;
+
+
     }else if (cfg.test.bmuHwVer.startsWith("BMU-KB16SA+A00")) {
         /* 改用 风扇输出PWM控制气溶胶DI口
          * 1.读取当前状态
@@ -2330,4 +2509,9 @@ void TestWorker::doTest(int state) {
             emit done(T_IDLE, 0);
         } break;
     };
+}
+
+void TestWorker::doFlashOnly(){
+    frmSettings::load_config(cfg);
+    this->slotFlashOnly();
 }

@@ -4,7 +4,7 @@
 #include <QApplication>
 #include "qelapsedtimer.h"
 #include "qtimer.h"
-
+#include "frmsettings.h"
 
 void Bat_Simulator::LoadFunctionPointers() {
     InitDeviceDll = RESOLVE_FUNC(InitDeviceDll, "InitDeviceDll");
@@ -144,30 +144,40 @@ BatSim_Err Bat_Simulator::InitBatSim(){
     timeCache[4] =(double)tms.elapsed();
 
     //连接到电阻
-    if((resId2==0)||(resId1>=resId2)||(!ResBoxConnect(resId1,resId2))){
-        resConnectedFlag = false;
-        return BatSim_Err_ResBox_Cannot_Connect;
-    }else{
-        resConnectedFlag = true;
+    if(bsResChk){
+        if((resId2==0)||(resId1>=resId2)||(!ResBoxConnect(resId1,resId2))){
+            resConnectedFlag = false;
+            return BatSim_Err_ResBox_Cannot_Connect;
+        }else{
+            resConnectedFlag = true;
+        }
     }
+
+
     timeCache[5] =(double)tms.elapsed();
 
     //配置模拟电阻
-    if(!ResBoxSetRes(resSet)){
-        resConnectedFlag = false;
-        return BatSim_Err_ResBox_Res_Set_Error;
-    }else{
-        resConnectedFlag = true;
+    if(bsResChk){
+        if(!ResBoxSetRes(resSet)){
+            resConnectedFlag = false;
+            return BatSim_Err_ResBox_Res_Set_Error;
+        }else{
+            resConnectedFlag = true;
+        }
     }
+
     timeCache[6] =(double)tms.elapsed();
 
     //配置模拟电阻输出
-    if(!ResBoxSetOutput(true)){
-        resConnectedFlag = false;
-        return BatSim_Err_ResBox_OutPut_Error;
-    }else{
-        resConnectedFlag = true;
+    if(bsResChk){
+        if(!ResBoxSetOutput(true)){
+            resConnectedFlag = false;
+            return BatSim_Err_ResBox_OutPut_Error;
+        }else{
+            resConnectedFlag = true;
+        }
     }
+
     timeCache[7] =(double)tms.elapsed();
 
     return BatSim_Err_OK;

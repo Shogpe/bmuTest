@@ -80,6 +80,13 @@
       </spacer>
      </item>
      <item>
+      <widget class="QPushButton" name="btnFlashOnly">
+       <property name="text">
+        <string>烧录</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QPushButton" name="btnReadCPUID">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Preferred" vsizetype="Fixed">

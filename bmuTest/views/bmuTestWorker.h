@@ -6,7 +6,6 @@
 #include <QMutex>
 #include <QThread>
 #include <QTimer>
-#include "FirmwareManager.h"
 #include "drivers/ECan/ECanClass.h"
 #include "frmsettings.h"
 #include "simulator.h"
@@ -89,6 +88,7 @@ class TestWorker : public QObject {
         T_BOMA_CHK,     // 指拨检测
         T_IO_CHK,       // IO检测
         T_EXIT,         // 退出检测
+        T_FLASHONLY,    // 仅烧写
     };
     struct board_addr {
         uint16_t boma;
@@ -108,6 +108,7 @@ class TestWorker : public QObject {
     QByteArray sn_code;  //序列号编码
     QString sn;          //序列号
     QByteArray cpuids;
+    QByteArray cpuids2;
     frmSettings::Setting cfg;
     // 指拨相关
     uint16_t current_boma;
@@ -148,6 +149,7 @@ class TestWorker : public QObject {
     int get_all_addr(std::vector<board_addr> &addrs);  // 广播获取地址
     QString get_version(uint8_t addr);
     std::vector<uint16_t> set_A00_fan_ctrl(uint8_t addr,uint8_t mode, bool ptp);
+    std::vector<uint16_t> set_52_Addr_Out_ctrl(uint8_t addr,bool mode, bool ptp);
     std::vector<uint16_t> set_A00_bal_mode(uint8_t addr, uint16_t chBit , uint8_t mode, bool ptp);
 
 
@@ -164,6 +166,7 @@ class TestWorker : public QObject {
    public slots:
     void slotInit(QString serial_no);
     int slotFlash();
+    int slotFlashOnly();
     int slotEnvCheck();
     void slotAIcheck();
     void slotBALANCE_CHK();
@@ -171,6 +174,7 @@ class TestWorker : public QObject {
     void slotIO_CHK();
     int slotExit(int do_report);
     void doTest(int state);
+    void doFlashOnly();
     void stopTest();
     void startTest();
 };
