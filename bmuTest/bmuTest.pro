@@ -71,3 +71,13 @@ TRANSLATIONS += lang/zh_CN.ts \
 DISTFILES += \
     lang/zh_CN.ts \
     lang/zh_TW.ts
+
+
+
+LIBS += -L$$PWD/lib/simulator/ -lDeviceOperate_X64
+
+INCLUDEPATH += $$PWD/lib/simulator
+DEPENDPATH += $$PWD/lib/simulator
+
+PRE_TARGETDEPS += $$PWD/lib/simulator/DeviceOperate_X64.lib
+

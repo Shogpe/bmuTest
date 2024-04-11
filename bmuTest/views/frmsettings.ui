@@ -71,9 +71,9 @@ QGroupBox {
         <property name="geometry">
          <rect>
           <x>0</x>
-          <y>-627</y>
+          <y>-391</y>
           <width>523</width>
-          <height>1031</height>
+          <height>1057</height>
          </rect>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_4">
@@ -329,6 +329,20 @@ QGroupBox {
             <string>功能</string>
            </property>
            <layout class="QGridLayout" name="gridLayout_3">
+            <item row="4" column="1">
+             <widget class="QCheckBox" name="chkBatSimEn">
+              <property name="text">
+               <string>启用电池模拟器</string>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="0">
+             <widget class="QCheckBox" name="chkSnTip">
+              <property name="text">
+               <string>序列号提示</string>
+              </property>
+             </widget>
+            </item>
             <item row="0" column="1">
              <widget class="QCheckBox" name="chkFlash">
               <property name="text">
@@ -343,6 +357,13 @@ QGroupBox {
               </property>
              </widget>
             </item>
+            <item row="2" column="1">
+             <widget class="QCheckBox" name="chkFlashx2">
+              <property name="text">
+               <string>液冷上下板同时烧录</string>
+              </property>
+             </widget>
+            </item>
             <item row="0" column="0">
              <widget class="QCheckBox" name="chkAuto">
               <property name="enabled">
@@ -353,24 +374,10 @@ QGroupBox {
               </property>
              </widget>
             </item>
-            <item row="2" column="0">
-             <widget class="QCheckBox" name="chkSnTip">
+            <item row="5" column="1">
+             <widget class="QCheckBox" name="chkCaliTest">
               <property name="text">
-               <string>序列号提示</string>
-              </property>
-             </widget>
-            </item>
-            <item row="4" column="1">
-             <widget class="QCheckBox" name="chkBatSimEn">
-              <property name="text">
-               <string>启用电池模拟器</string>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="1">
-             <widget class="QCheckBox" name="chkFlashx2">
-              <property name="text">
-               <string>液冷上下板同时烧录</string>
+               <string>启用液冷校准和区间电压测试</string>
               </property>
              </widget>
             </item>
@@ -642,7 +649,7 @@ QGroupBox {
                  <enum>QAbstractSpinBox::NoButtons</enum>
                 </property>
                 <property name="maximum">
-                 <double>200.000000000000000</double>
+                 <double>300.000000000000000</double>
                 </property>
                </widget>
               </item>

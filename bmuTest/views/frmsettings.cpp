@@ -23,6 +23,8 @@ frmSettings::frmSettings(QWidget* parent) : QDialog(parent), ui(new Ui::frmSetti
     }else{
         flash_Sel_Item_Show(false);
     }
+    ui->grpBatSim->setEnabled(false);
+    ui->chkCaliTest->setEnabled(false);
 
     if(!REGISTRATION_REQUIRED){
         ui->label_8->setVisible(false);
@@ -51,6 +53,7 @@ int frmSettings::load_config(Setting& cfg) {
     cfg.test.autoFlash = settings->value("test/Flash", false).toBool();
     cfg.test.flashx2 = settings->value("test/flashx2", false).toBool();
     cfg.test.batSimEn = settings->value("test/batSimEn",false).toBool();
+    cfg.test.calibration = settings->value("test/calibration",false).toBool();
     cfg.test.delayFlash = settings->value("test/delayFlash", 10).toInt();
     cfg.test.delayAct = settings->value("test/delayAct", 10).toInt();
     cfg.test.delayBalance = settings->value("test/delayBalance", 10).toInt();
@@ -103,6 +106,7 @@ int frmSettings::save_config(Setting& cfg) {
     settings->setValue("test/auto", cfg.test.autoStart);
     //    settings->setValue("test/type", ui->cbCPU->currentData().toString());
     settings->setValue("test/batSimEn",cfg.test.batSimEn);
+    settings->setValue("test/calibration",cfg.test.calibration);
 
     settings->setValue("test/delayFlash", cfg.test.delayFlash);
     settings->setValue("test/delayAct", cfg.test.delayAct);
@@ -159,6 +163,7 @@ int frmSettings::save_config() {
     settings->setValue("test/SaveCpuId", ui->chkSaveCpuId->isChecked());
     settings->setValue("test/auto", ui->chkAuto->isChecked());
     settings->setValue("test/batSimEn",ui->chkBatSimEn->isChecked());
+    settings->setValue("test/calibration",ui->chkCaliTest->isChecked());
     settings->setValue("test/type", ui->cbCPU->currentText());
     settings->setValue("test/type2", ui->cbCPU2->currentText());
 
@@ -219,6 +224,7 @@ int frmSettings::load_ui() {
     ui->chkFlash->setChecked(config.test.autoFlash);
     ui->chkFlashx2->setChecked(config.test.flashx2);
     ui->chkBatSimEn->setChecked(config.test.batSimEn);
+    ui->chkCaliTest->setChecked(config.test.calibration);
 
     ui->delayFlash->setValue(config.test.delayFlash);
     ui->delayAct->setValue(config.test.delayAct);
@@ -350,11 +356,13 @@ void frmSettings::on_chkBatSimEn_stateChanged(int arg1)
     if(ui->chkBatSimEn->checkState() == Qt::Checked)
     {
         ui->grpBatSim->setEnabled(true);
+        ui->chkCaliTest->setEnabled(true);
         qDebug()<<"启用电池模拟器";
     }
     else
     {
         ui->grpBatSim->setEnabled(false);
+        ui->chkCaliTest->setEnabled(false);
         qDebug()<<"禁用电池模拟器";
     }
 }
@@ -470,7 +478,6 @@ void frmSettings::flash_Sel_Item_Show(bool f){
         ui->ledit_jlinkSn2->show();
         ui->pB_SelJlink2->show();
 
-        ui->chkResBox->show();
     }else{
         ui->label_cpu2->hide();
         ui->cbCPU2->hide();
@@ -486,7 +493,6 @@ void frmSettings::flash_Sel_Item_Show(bool f){
         ui->ledit_jlinkSn2->hide();
         ui->pB_SelJlink2->hide();
 
-        ui->chkResBox->hide();
     }
 }
 
@@ -523,4 +529,6 @@ void frmSettings::on_pB_SelJlink2_clicked()
     }
     delete jlink;
 }
+
+
 

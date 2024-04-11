@@ -209,6 +209,7 @@ bmuTest::~bmuTest() {
     if (timer) timer->stop();
     m_thread->quit();
     m_thread->wait();
+    m_worker->~TestWorker();
     delete ui;
 }
 void bmuTest::btn_clicked() {
@@ -224,6 +225,13 @@ void bmuTest::btn_clicked() {
         } else if (chk_state == Qt::Unchecked) {
             myHelper::ShowMessageBoxError(tr("未选择测试项目，取消!"));
             return;
+        }
+
+        if(findTreeItemState(treeList.at(1)) == Qt::Checked
+         ||findTreeItemState(treeList.at(2)) == Qt::Checked){
+            m_worker->batSimRequire = true;
+        }else{
+            m_worker->batSimRequire = false;
         }
         this->isStop = false;
         this->isAborted = false;
@@ -291,6 +299,8 @@ void bmuTest::log_to_widget(QString text, int error) {
     QColor cur_text_color = ui->logWindow->textColor();
     if (error) {
         ui->logWindow->setTextColor(Qt::red);
+    }else{
+        ui->logWindow->setTextColor(Qt::black);
     }
     ui->logWindow->append(text);
     ui->logWindow->setTextColor(cur_text_color);

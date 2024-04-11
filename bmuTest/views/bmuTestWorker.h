@@ -103,6 +103,7 @@ class TestWorker : public QObject {
     uint8_t current_vol_num;   // 当前电压数量
     uint8_t current_temp_num;  // 当前温度数量
 
+    bool batSimRequire;
     QElapsedTimer timecost;
     //
     QByteArray sn_code;  //序列号编码
@@ -151,7 +152,7 @@ class TestWorker : public QObject {
     std::vector<uint16_t> set_A00_fan_ctrl(uint8_t addr,uint8_t mode, bool ptp);
     std::vector<uint16_t> set_52_Addr_Out_ctrl(uint8_t addr,bool mode, bool ptp);
     std::vector<uint16_t> set_A00_bal_mode(uint8_t addr, uint16_t chBit , uint8_t mode, bool ptp);
-
+    bool set_52_calibration(uint8_t addr, uint16_t ch, double tarVolt);
 
     std::vector<uint16_t> set_52_bal_mode(uint8_t addr, uint16_t mode, bmu52BalIdx_T idxT, bmu52Baldrc_T drcT);
     bool a00_Write_Sn(uint8_t addr);

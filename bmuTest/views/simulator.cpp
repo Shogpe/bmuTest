@@ -3,14 +3,35 @@
 #include <QFileDialog>
 #include <QApplication>
 #include "qelapsedtimer.h"
-#include "qtimer.h"
 #include "frmsettings.h"
+#include <qmessagebox.h>
+#include "DeviceOperateAPI.h"
 
 void Bat_Simulator::LoadFunctionPointers() {
+#if USE_SIM_STATIC_LIB
+//    InitDeviceDll = InitDeviceDll;
+//    InitDeviceDll2 = InitDeviceDll2;
+    Init232Com = &InitCom;
+    Release232Com = &ReleaseCom;
+
+    //电池箱
+    BatBoxConnect = &ConnectToVirtualBatteryBox;
+    BatBoxSetVolt = &SetVirtualBatteryVoltage;
+    BatBoxSetVoltAndCurr = &SetVirtualBatteryVoltageAndCurrent;
+    BatBoxGetVoltAndCurr = &GetVirtualBatteryVoltAndCurrent;
+    BatBoxClose = &CloseVirtualBattery;
+    BatBoxSetCurrLevel = &SetVirtualBatteryCurrentLevel;
+
+
+    //电阻箱
+    ResBoxConnect = &ConnectProgramResBox;
+    ResBoxSetRes  = &SetAllProgramResBoxResistance;
+    ResBoxSetOutput = &SetAllProgramResBoxOutputState;
+#else
     InitDeviceDll = RESOLVE_FUNC(InitDeviceDll, "InitDeviceDll");
     InitDeviceDll2 = RESOLVE_FUNC(InitDeviceDll2, "InitDeviceDll2");
-    InitCom = RESOLVE_FUNC(InitCom, "InitCom");
-    ReleaseCom = RESOLVE_FUNC(ReleaseCom, "ReleaseCom");
+    Init232Com = RESOLVE_FUNC(Init232Com, "InitCom");
+    Release232Com = RESOLVE_FUNC(Release232Com, "ReleaseCom");
 
     //电池箱
     BatBoxConnect = RESOLVE_FUNC(BatBoxConnect, "ConnectToVirtualBatteryBox");
@@ -25,6 +46,7 @@ void Bat_Simulator::LoadFunctionPointers() {
     ResBoxConnect = RESOLVE_FUNC(ResBoxConnect, "ConnectProgramResBox");
     ResBoxSetRes  = RESOLVE_FUNC(ResBoxSetRes, "SetAllProgramResBoxResistance");
     ResBoxSetOutput = RESOLVE_FUNC(ResBoxSetOutput, "SetAllProgramResBoxOutputState");
+#endif
 }
 
 Bat_Simulator::Bat_Simulator() {
@@ -33,7 +55,7 @@ Bat_Simulator::Bat_Simulator() {
     errCode = -1;
 
     QString runPath = QCoreApplication::applicationDirPath();//获取项目的根路径
-    QString dllPath = runPath + "/lib/simulator/DeviceOperate_X64.dll";
+    QString dllPath = runPath + "/lib/simulator/DeviceOperate.dll";
 
     simulator_lib = new QLibrary(dllPath);
     simulator_lib->load();
@@ -55,6 +77,7 @@ Bat_Simulator::Bat_Simulator() {
 }
 
 Bat_Simulator::~Bat_Simulator() {
+    Release232Com();
     if (simulator_lib) {
         simulator_lib->unload();
         delete simulator_lib;
@@ -64,6 +87,7 @@ Bat_Simulator::~Bat_Simulator() {
 BatSim_Err Bat_Simulator::InitBatSim(){
     int nErrorCode;
     int comFlag = false;
+    double delayTimeCache;
 
     QElapsedTimer  tms;
     tms.start();
@@ -100,12 +124,7 @@ BatSim_Err Bat_Simulator::InitBatSim(){
         qDebug()<<"注册失败，error："<<nErrorCode;
         return BatSim_Err(nErrorCode);
     }
-#else
-//    //注册模拟电池库
-//    if(!this->InitDeviceDll(nErrorCode)){
-//        qDebug()<<"注册失败，error："<<nErrorCode;
-//        return BatSim_Err(nErrorCode);
-//    }
+
 #endif
     timeCache[1] =(double)tms.elapsed();
 
@@ -114,7 +133,7 @@ BatSim_Err Bat_Simulator::InitBatSim(){
     while(cntRetry > 0){
         cntRetry--;
         for(int nCom = 0; nCom < 99; nCom++){
-            if(this->InitCom(nCom)){
+            if(this->Init232Com(nCom)){
                 comFlag = true;
                 cntRetry = -1;
                 break;
@@ -134,13 +153,41 @@ BatSim_Err Bat_Simulator::InitBatSim(){
     }
     timeCache[3] =(double)tms.elapsed();
 
+    delayTimeCache = (double)tms.elapsed();
+    while(tms.elapsed()-delayTimeCache<1000);
+
     //配置电池初始电压
     for(int idx = 1; idx <= batNum; idx++){
-//        BatBoxSetCurrLevel(idx,1);
+
         if(!BatBoxSetVoltAndCurr(idx,voltSet,currSet)){
             return BatSim_Err_VBat_Volt_Set_Error;
         }
+
+//        if(!BatBoxSetVolt(idx,voltSet)){
+//            return BatSim_Err_VBat_Volt_Set_Error;
+//        }
+
+        delayTimeCache = (double)tms.elapsed();
+        while(tms.elapsed()-delayTimeCache<50);
+
     }
+
+    delayTimeCache = (double)tms.elapsed();
+    while(tms.elapsed()-delayTimeCache<2000);
+    //回读检测电池电压
+    for(int idx = 1; idx <= batNum; idx++){
+        float volt,curr;
+        if(!BatBoxGetVoltAndCurr(idx,volt,curr)){
+            return BatSim_Err_VBat_Volt_Set_Error;
+        }
+        if(fabs(volt*1000-voltSet)>50){
+            faultVolt = volt*1000;
+            faultVoltSet = voltSet;
+            faultIdx = idx;
+            return BatSim_Err_VBat_Volt_Set_Error;
+        }
+    }
+
     timeCache[4] =(double)tms.elapsed();
 
     //连接到电阻
@@ -192,6 +239,6 @@ BatSim_Err Bat_Simulator::DeInitBatSim(){
         }
     }
     ResBoxSetOutput(false);
-    ReleaseCom();
+    Release232Com();
     return BatSim_Err_OK;
 }

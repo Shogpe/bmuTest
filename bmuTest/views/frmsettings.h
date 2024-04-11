@@ -35,6 +35,7 @@ class frmSettings : public QDialog {
             bool snTips;
             bool saveCpuId;
             bool batSimEn;
+            bool calibration;
             int delayFlash;
             int delayAct;
             int delayBalance;

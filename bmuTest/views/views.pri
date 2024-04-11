@@ -18,6 +18,7 @@ HEADERS += \
     $$PWD/ioDialog.h \
     $$PWD/frmsettings.h \
     $$PWD/can_protocol.h \
+    $$PWD/DeviceOperateAPI.h\
     $$PWD/simulator.h
 SOURCES += \
     $$PWD/balsettingdialog.cpp \
@@ -28,4 +29,5 @@ SOURCES += \
     $$PWD/frmsettings.cpp \
     $$PWD/can_protocol.c \
     $$PWD/simulator.cpp
+
 
