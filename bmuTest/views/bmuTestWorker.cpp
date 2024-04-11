@@ -1552,7 +1552,7 @@ void TestWorker::slotAIcheck() {
                 while(retryCnt>0){
 
                     batSim->BatBoxGetVoltAndCurr(idx+1,volt,curr);
-                    if(fabs(testVolt[testCnt]-double(volt))<=0.005){
+                    if(fabs(testVolt[testCnt]-double(volt))<=0.001){
                         //电压稳定
                         batSim->BatBoxGetVoltAndCurr(idx+1,volt,curr);
                         bmu2_data.Ucell[idx] = QString::number(volt,'f',4).toDouble();

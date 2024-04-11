@@ -1,4 +1,5 @@
 lib
+..\bmuTest\lib\simulator\DeviceOperate.dll
 Data
 使用说明.pdf
 JLinkARM.dll
