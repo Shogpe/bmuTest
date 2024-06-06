@@ -501,16 +501,11 @@ void frmSettings::on_pB_SelJlink1_clicked()
 {
     uint32_t tempSn;
     JLink_Driver *jlink = new JLink_Driver;
-    if(jlink->probe_IsConnected){
-        jlink->probe_Disconnect();
-    }
 
+    jlink->probe_Disconnect();
     tempSn = jlink->probe_GetSerialNumber();
     ui->ledit_jlinkSn1->setText(QString::number(tempSn));
-    if(jlink->probe_IsConnected){
-        jlink->probe_Disconnect();
-    }
-
+    jlink->probe_Disconnect();
     delete jlink;
 }
 
@@ -519,14 +514,11 @@ void frmSettings::on_pB_SelJlink2_clicked()
 {
     uint32_t tempSn;
     JLink_Driver *jlink = new JLink_Driver;
-    if(jlink->probe_IsConnected){
-        jlink->probe_Disconnect();
-    }
+
+    jlink->probe_Disconnect();
     tempSn = jlink->probe_GetSerialNumber();
     ui->ledit_jlinkSn2->setText(QString::number(tempSn));
-    if(jlink->probe_IsConnected){
-        jlink->probe_Disconnect();
-    }
+    jlink->probe_Disconnect();
     delete jlink;
 }
 

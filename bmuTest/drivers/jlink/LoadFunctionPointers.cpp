@@ -1,4 +1,4 @@
-#include "JLink_Driver.h"
+﻿#include "JLink_Driver.h"
 #define RESOLVE_FUNC(func, name) reinterpret_cast<decltype(func)>(m_Library->resolve(name))
 
 void JLink_Driver::LoadFunctionPointers() {
@@ -128,6 +128,7 @@ void JLink_Driver::LoadFunctionPointers() {
     probe_IsCapableOfEx = RESOLVE_FUNC(probe_IsCapableOfEx, "JLINKARM_EMU_HasCapEx");
     probe_IsConnected = RESOLVE_FUNC(probe_IsConnected, "JLINKARM_EMU_IsConnected");
     probe_SelectBySerialNumber_USB = RESOLVE_FUNC(probe_SelectBySerialNumber_USB, "JLINKARM_EMU_SelectByUSBSN");
+    probe_SelectUSB = RESOLVE_FUNC(probe_SelectUSB,"JLINKARM_SelectUSB");
     probe_SelectByIP = RESOLVE_FUNC(probe_SelectByIP, "JLINKARM_EMU_SelectIP");
     probe_SelectBySerialNumber_Ethernet = RESOLVE_FUNC(probe_SelectBySerialNumber_Ethernet, "JLINKARM_EMU_SelectIPBySN");
     target_ETB_IsPresent = RESOLVE_FUNC(target_ETB_IsPresent, "JLINKARM_ETB_IsPresent");
@@ -171,4 +172,9 @@ void JLink_Driver::LoadFunctionPointers() {
     target_Trace_Control = RESOLVE_FUNC(target_Trace_Control, "JLINKARM_TRACE_Control");
     target_Trace_Read = RESOLVE_FUNC(target_Trace_Read, "JLINKARM_TRACE_Read");
     probe_SetFlashProgProgressCallback = RESOLVE_FUNC(probe_SetFlashProgProgressCallback, "JLINK_SetFlashProgProgressCallback");
+
+    io_reset_tck = RESOLVE_FUNC(io_reset_tck, "JLINKARM_ClrTCK");
+    io_reset_tms = RESOLVE_FUNC(io_reset_tck, "JLINKARM_ClrTMS");
+    io_set_tck = RESOLVE_FUNC(io_reset_tck, "JLINKARM_SetTCK");
+    io_set_tms = RESOLVE_FUNC(io_reset_tck, "JLINKARM_SetTMS");
 }

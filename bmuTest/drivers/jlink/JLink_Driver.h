@@ -2,6 +2,7 @@
 #include <QLibrary>
 #include "JLink_Types.h"
 
+#define JLINK_SWD_SPEED 400
 class JLink_Driver {
    public:
     //
@@ -43,9 +44,12 @@ class JLink_Driver {
     bool Init(QString device, uint32_t* ids);
     bool Init(QString device, uint32_t* ids, uint32_t sn );
     uint32_t GetUidAddr(QString device);
+    void setIOLevel(bool set);
 
    private:
     void LoadFunctionPointers();
+
+
 
    private:
     QLibrary* m_Library;
@@ -106,7 +110,7 @@ class JLink_Driver {
     void (*library_Unlock)(void) = nullptr;
     int (*target_Measure_CPU_Speed)(uint32_t RAMAddr, int PreserveMem) = nullptr;
     int (*target_Measure_CPU_Speed_Ex)(uint32_t RAMAddr, int PreserveMem, int AllowFail) = nullptr;
-    const char* (*probe_Connect)(void) = nullptr;
+    int (*probe_Connect)(void) = nullptr;
     const char* (*probe_ConnectEx)(JLink_Types::LogCallback pfLog, JLink_Types::LogCallback pfErrorOut) = nullptr;
     int (*target_ReadCodeMemory)(uint32_t Addr, uint32_t NumBytes, void* pData) = nullptr;
     uint32_t (*target_Read_ICE_Register)(int RegIndex) = nullptr;
@@ -177,6 +181,7 @@ class JLink_Driver {
     int (*probe_IsCapableOfEx)(JLink_Types::ProbeExtendedCapabilities CapEx) = nullptr;
     char (*target_IsConnected)(void) = nullptr;
     JLink_Types::ErrorCode (*probe_SelectBySerialNumber_USB)(uint32_t SerialNo) = nullptr;
+    JLink_Types::ErrorCode (*probe_SelectUSB)(uint32_t usbCom) = nullptr;
     int (*probe_SelectByIP)(char* pIPAddr, int BufferSize, uint16_t* pPort) = nullptr;
     void (*probe_SelectBySerialNumber_Ethernet)(uint32_t SerialNo) = nullptr;
     char (*target_ETB_IsPresent)(void) = nullptr;
@@ -220,6 +225,12 @@ class JLink_Driver {
     JLink_Types::ErrorCode (*target_Trace_Control)(JLink_Types::TraceCommand Cmd, uint32_t* p) = nullptr;
     JLink_Types::ErrorCode (*target_Trace_Read)(JLink_Types::TraceData* pData, uint32_t Off, uint32_t* pNumItems) = nullptr;
     void (*probe_SetFlashProgProgressCallback)(JLink_Types::FlashProgressCallback pfOnFlashProgess) = nullptr;
+
+    void (*io_reset_tck)(void) = nullptr;
+    void (*io_reset_tms)(void) = nullptr;
+    void (*io_set_tck)(void) = nullptr;
+    void (*io_set_tms)(void) = nullptr;
+
 
     void test();
     void disableDialog();

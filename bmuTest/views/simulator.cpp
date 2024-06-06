@@ -71,9 +71,6 @@ Bat_Simulator::Bat_Simulator() {
             qDebug() << ("Bat_Simulator[{0}] Driver initialization failed - could not allocate QLibrary");
         }
     }
-
-
-
 }
 
 Bat_Simulator::~Bat_Simulator() {
@@ -232,13 +229,6 @@ BatSim_Err Bat_Simulator::InitBatSim(){
 
 
 BatSim_Err Bat_Simulator::DeInitBatSim(){
-
-    for(int idx = 1; idx <= batNum; idx++){
-        if(!BatBoxClose(idx)){
-            return BatSim_Err_VBat_Closs_Error;
-        }
-    }
-    ResBoxSetOutput(false);
     Release232Com();
     return BatSim_Err_OK;
 }

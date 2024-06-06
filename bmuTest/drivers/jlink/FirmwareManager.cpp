@@ -8,10 +8,11 @@
 Q_IMPORT_PLUGIN(SqliteCipherDriverPlugin)
 #endif
 
-FirmwareManager::FirmwareManager() { jlink = new JLink_Driver(); }
+FirmwareManager::FirmwareManager() { jlink = new JLink_Driver();qDebug()<<"FirmwareManager()"; }
 
 FirmwareManager::~FirmwareManager() {
-    if (jlink) delete jlink;
+    if (jlink != nullptr) delete jlink;
+    qDebug()<<"~FirmwareManager()";
 }
 
 int FirmwareManager::SignAndFlash(QString device, QByteArray data) {
@@ -61,7 +62,6 @@ bool FirmwareManager::ReadUUID(QString device, QByteArray &cpuid, QString sn) {
     uint32_t ids[3] = {0};
     qDebug()<<"-------------"<< device  << sn;
     if (!jlink->Init(device, ids, sn.toUInt())) {
-        //        myHelper::ShowMessageBoxError("");
         return false;
     }
     cpuid.append((const char *)ids, sizeof(ids));
@@ -85,11 +85,13 @@ bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray 
             jlink->target_Reset();
             jlink->target_Erase();
             jlink->flashFirmware(0x8000000, data);
+
             data.clear();
             jlink->probe_Disconnect();
             return true;
         }
     }
+
     jlink->probe_Disconnect();
     return false;
 }
@@ -99,7 +101,6 @@ bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray 
     uint32_t ids[3] = {0};
 
     if (!jlink->Init(device, ids, sn.toUInt())) {
-        //        myHelper::ShowMessageBoxError("");
         return false;
     }
 
@@ -109,20 +110,46 @@ bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray 
         QFile file(fileName);
         if (file.open(QFile::ReadOnly)) {
             QByteArray data = file.readAll();
+            QByteArray dataRead(data.size(),'0');
+
             file.close();
             jlink->target_Reset();
+
             jlink->target_Erase();
 
+            jlink->target_Reset();
+
             jlink->flashFirmware(0x8000000, data);
+
+            //jlink->target_WriteMemory_64(0x8000040, 0);//test compare
+
+            jlink->target_ReadMemory_8(0x8000000, data.size(), dataRead.data(), 0);
+            qDebug()<< "read back data size: "<< dataRead.size();
+
+            for(int idx = 0; idx < data.size(); idx++){
+                if(data.at(idx)!=dataRead.at(idx)){
+                    qDebug()<<"flash data diffrent in idx" << idx << ": "<< data.at(idx) << "-" << dataRead.at(idx);
+                    jlink->target_Erase();
+                    jlink->probe_Disconnect();
+                    data.clear();
+                    dataRead.clear();
+                    return false;
+                }
+            }
+
+
             data.clear();
-            jlink->target_Reset();
-            jlink->target_Reset();
-            jlink->target_Reset();
+            dataRead.clear();
+
+            jlink->target_ResetAndRun();
+
             jlink->probe_Disconnect();
             return true;
         }
     }
+    jlink->target_Reset();
     jlink->probe_Disconnect();
+
     return false;
 }
 

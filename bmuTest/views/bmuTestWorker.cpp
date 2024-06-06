@@ -8,6 +8,7 @@
 #include <Qlist>
 #include "can_protocol.h"
 #include "config.h"
+#include "JLink_Driver.h"
 #include "mustache.h"
 #include "myhelper.h"
 #include "balsettingdialog.h"
@@ -30,6 +31,7 @@ TestWorker::~TestWorker() {
     if (m_can) delete m_can;
     m_can = nullptr;
 
+    disconnect_bat_sim();
     if (batSim) delete batSim;
     batSim = nullptr;
 
@@ -278,6 +280,12 @@ int TestWorker::close_can() {
 
 int TestWorker::connect_bat_sim(){
 
+    //避免重复连接
+    if(batSim->batBoxRunStat == true){
+        msg_send(tr("模拟电池已成功启动"),0);
+        return BatSim_Err_OK;
+    }
+
     //尝试激活和连接
     batSim->voltSet = int(cfg.bsCellVoltSet*1000);
     batSim->currSet = int(cfg.bsCellCurrSet*1000);
@@ -295,6 +303,7 @@ int TestWorker::connect_bat_sim(){
     switch(errCode){
     case BatSim_Err_OK:
         msg_send(tr("成功连接%1串模拟电池！配置电压：%2 mV，电流：%3 mA").arg(cfg.n_cell).arg(batSim->voltSet).arg(batSim->currSet),0);
+        batSim->batBoxRunStat = true;
         if(batSim->resConnectedFlag){
             msg_send(tr("模拟电阻成功启用！配置箱号：%1-%2 为 %3 kΩ，参考温度为：%4 ℃")
                      .arg(cfg.bsResIdx1Set).arg(cfg.bsResIdx2Set).arg(cfg.bsResSet).arg(cfg.bsTempSet),0);
@@ -305,36 +314,36 @@ int TestWorker::connect_bat_sim(){
 
     case BatSim_Err_License_Not_Found:
         is_error = 1;
-        emit showMsg(0, tr("模拟电池连接失败！请检查。\n error:授权文件不存在"));
+        msg_send(tr("模拟电池连接失败！请检查。\n error:授权文件不存在"),is_error);
         return errCode;
 
     case BatSim_Err_License_CanNot_Open:
         is_error = 1;
-        emit showMsg(0, tr("模拟电池连接失败！请检查。\n error:打开授权文件失败"));
+        msg_send(tr("模拟电池连接失败！请检查。\n error:打开授权文件失败"),is_error);
         return errCode;
 
     case BatSim_Err_License_Not_Correct:
         is_error = 1;
-        emit showMsg(0, tr("模拟电池连接失败！请检查。\n error:授权码不正确"));
+        msg_send(tr("模拟电池连接失败！请检查。\n error:授权码不正确"),is_error);
         return errCode;
 
     case BatSim_Err_Uart_Cannot_Connect:
         is_error = 1;
-        emit showMsg(0, tr("模拟电池连接失败！请检查。\n error:串口连接失败"));
+        msg_send(tr("模拟电池连接失败！请检查。\n error:串口连接失败"),is_error);
         return errCode;
 
     case BatSim_Err_VBat_Cannot_Connect:
         is_error = 1;
-        emit showMsg(0, tr("模拟电池连接失败！请检查。\n error:未正确连接到所有的模拟电池"));
+        msg_send(tr("模拟电池连接失败！请检查。\n error:未正确连接到所有的模拟电池"),is_error);
         return errCode;
 
     case BatSim_Err_VBat_Volt_Set_Error:
         is_error = 1;
         if(batSim->faultVolt!=0){
-            emit showMsg(0, tr("模拟电池初始电压配置失败，\n电池箱%1，配置电压为 %2 mV，回读电压为 %3 mV")
-                         .arg(batSim->faultIdx).arg(batSim->faultVoltSet).arg(batSim->faultVolt));
+            msg_send( tr("模拟电池初始电压配置失败，\n电池箱%1，配置电压为 %2 mV，回读电压为 %3 mV")
+                         .arg(batSim->faultIdx).arg(batSim->faultVoltSet).arg(batSim->faultVolt),is_error);
         }else{
-            emit showMsg(0, tr("模拟电池初始电压配置失败，请检查连线"));
+            msg_send( tr("模拟电池初始电压配置失败，请检查连线"),is_error);
         }
 
         return errCode;
@@ -353,34 +362,38 @@ int TestWorker::connect_bat_sim(){
 
     default:
         is_error = 1;
-        emit showMsg(0, tr("模拟电池连接失败！\n error:其他未知错误"));
+       msg_send(tr("模拟电池连接失败！\n error:其他未知错误"),1);
         break;
     }
-    if(batSim->bsResChk){
-        msg_send(tr("模拟电池初始化耗时：\n"
-                    "注册：%1ms，串口连接：%2ms，电池连接：%3ms，电池配置：%4ms，\n")
-                .arg(batSim->timeCache[1] - batSim->timeCache[0])
-                .arg(batSim->timeCache[2] - batSim->timeCache[1])
-                .arg(batSim->timeCache[3] - batSim->timeCache[2])
-                .arg(batSim->timeCache[4] - batSim->timeCache[3]),0);
-    }else{
-        msg_send(tr("模拟电池初始化耗时：\n"
-                    "注册：%1ms，串口连接：%2ms，电池连接：%3ms，电池配置：%4ms，\n"
-                    "电阻连接：%5ms，电阻配置：%6ms，电阻输出：%7ms")
-                .arg(batSim->timeCache[1] - batSim->timeCache[0])
-                .arg(batSim->timeCache[2] - batSim->timeCache[1])
-                .arg(batSim->timeCache[3] - batSim->timeCache[2])
-                .arg(batSim->timeCache[4] - batSim->timeCache[3])
-                .arg(batSim->timeCache[5] - batSim->timeCache[4])
-                .arg(batSim->timeCache[6] - batSim->timeCache[5])
-                .arg(batSim->timeCache[7] - batSim->timeCache[6]),0);
-    }
 
+    msg_send(tr("模拟电池初始化耗时:"));
+    QString str[7];
+    str[0] = tr("注册：%1ms").arg(batSim->timeCache[1] - batSim->timeCache[0]);
+    str[1] = tr("串口连接：%1ms").arg(batSim->timeCache[2] - batSim->timeCache[1]);
+    str[2] = tr("电池连接：%1ms").arg(batSim->timeCache[3] - batSim->timeCache[2]);
+    str[3] = tr("电池配置：%1ms").arg(batSim->timeCache[4] - batSim->timeCache[3]);
+    str[4] = tr("电阻连接：%1ms").arg(batSim->timeCache[5] - batSim->timeCache[4]);
+    str[5] = tr("电阻配置：%1ms").arg(batSim->timeCache[6] - batSim->timeCache[5]);
+    str[6] = tr("电阻输出：%1ms").arg(batSim->timeCache[7] - batSim->timeCache[6]);
+    for(int i = 0; i<7; i++){
+        if((batSim->timeCache[i+1] - batSim->timeCache[i])>0){
+            msg_send(str[i]);
+        }
+    }
 
     return errCode;
 }
 
+int TestWorker::close_bat_sim(){
+    for(int idx = 1; idx <= batSim->batNum; idx++){
+        if(!batSim->BatBoxClose(idx)){
+            return BatSim_Err_VBat_Closs_Error;
+        }
+    }
+}
+
 int TestWorker::disconnect_bat_sim(){
+    batSim->batBoxRunStat = false;
     if(batSim->DeInitBatSim() == BatSim_Err_OK){
         msg_send(tr("模拟电池关闭成功。"),0);
     }else{
@@ -824,12 +837,12 @@ bool TestWorker::set_52_calibration(uint8_t addr, uint16_t ch, double tarVolt) {
     u16Temp.word = uint16_t(tarVolt*1000);
 
     //配置模拟电池
-    batSim->BatBoxSetVolt(ch+1, int(u16Temp.word));
+//    batSim->BatBoxSetVolt(ch+1, int(u16Temp.word));
 
 
     can_message_t msg;
-    //清均衡故障
-    msg.id = gen_id_a00(0xd0,0xf1,addr,0x00,1);//ptp,D0指令，清均衡故障
+
+    msg.id = gen_id_a00(0xd0,0xf1,addr,0x00,1);
     msg.dlc = 8;
     msg.RTR = 0;
     msg.IDE = 1;
@@ -851,7 +864,7 @@ bool TestWorker::set_52_calibration(uint8_t addr, uint16_t ch, double tarVolt) {
 
     while(retryCnt>0){
         batSim->BatBoxGetVoltAndCurr(ch+1,volt,curr);
-        if(fabs(tarVolt-double(volt))<=0.002){
+        if(fabs(tarVolt-double(volt))<=0.001){
             //电压稳定
             break;
         }
@@ -860,6 +873,10 @@ bool TestWorker::set_52_calibration(uint8_t addr, uint16_t ch, double tarVolt) {
         //电池配置失败
         return false;
     }else{
+        QElapsedTimer  tms;
+        tms.start();
+        double delayTimeCache = (double)tms.elapsed();
+        while(tms.elapsed()-delayTimeCache<100);
         //电池配置成功
         m_mutex.lock();
         m_can->Write(msg);//no replay
@@ -881,8 +898,75 @@ bool TestWorker::set_52_calibration(uint8_t addr, uint16_t ch, double tarVolt) {
         m_mutex.unlock();
         return true;
     }
+}
 
-    return true;
+bool TestWorker::set_52_calibration(uint8_t addr, double tarVolt) {
+
+    union
+    {
+        uint16_t word;
+        uint8_t  buf[2];
+    } u16Temp;
+    u16Temp.word = uint16_t(tarVolt*1000);
+
+    //配置模拟电池
+//    batSim->BatBoxSetVolt(ch+1, int(u16Temp.word));
+
+
+    can_message_t msg;
+
+    msg.id = gen_id_a00(0xd0,0xf1,addr,0x00,1);
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+    memset(msg.data, 0, msg.dlc);
+    msg.data[0] = 0xB2;
+    msg.data[1] = 0xAA;
+    msg.data[2] = 0x55;
+
+
+    msg.data[3] = u16Temp.buf[1];
+    msg.data[4] = u16Temp.buf[0];
+
+    int retryCnt = 5;
+    float volt,curr;
+
+    while(retryCnt>0){
+        batSim->BatBoxGetVoltAndCurr(1,volt,curr);
+        if(fabs(tarVolt-double(volt))<=0.001){
+            //电压稳定
+            break;
+        }
+    }
+    if(retryCnt <= 0){
+        //电池配置失败
+        return false;
+    }else{
+
+
+        //电池配置成功
+        m_mutex.lock();
+        m_can->Write(msg);//no replay
+        m_mutex.unlock();
+        //------------------------------------
+        QString aa;
+        aa = QString::number(msg.id,16) + ":" +" "
+                +QString::number(msg.data[0],16)+" "
+                +QString::number(msg.data[1],16)+" "
+                +QString::number(msg.data[2],16)+" "
+                +QString::number(msg.data[3],16)+" "
+                +QString::number(msg.data[4],16)+" "
+                +QString::number(msg.data[5],16)+" "
+                +QString::number(msg.data[6],16)+" "
+                +QString::number(msg.data[7],16)+" ";
+        msg_send(tr("通道：全通道 ，基准电压回读值：%1").arg(double(volt)),0);
+        msg_send("下发指令-->" + aa,0);
+        //------------------------------------
+
+
+
+        return true;
+    }
 }
 
 std::vector<uint16_t> TestWorker::set_A00_bal_mode(uint8_t addr, uint16_t chBit , uint8_t mode, bool ptp) {
@@ -1347,6 +1431,7 @@ void TestWorker::slotInit(QString serial_no) {
     frmSettings::load_config(cfg);
     memset(&test_data, 0, sizeof(BMU_DATA_T));
     table.clear();
+    timecost.start();
     this->sn = serial_no;
     sn_code = sn_check(serial_no);
     if (sn_code.length() == 0) {
@@ -1370,12 +1455,12 @@ void TestWorker::slotInit(QString serial_no) {
         is_error = 1;
     }
 
-    if(cfg.test.batSimEn&&batSimRequire){
-        msg_send(tr("当前在模拟电池环境下测试。"),0);
-        if(connect_bat_sim()!= BatSim_Err::BatSim_Err_OK){
-            is_error = 1;
-        }
-    }
+//    if(cfg.test.batSimEn&&batSimRequire){
+//        msg_send(tr("当前在模拟电池环境下测试。"),0);
+//        if(connect_bat_sim()!= BatSim_Err::BatSim_Err_OK){
+//            is_error = 1;
+//        }
+//    }
 
     if (open_can() < 0) {
         is_error = 1;
@@ -1387,52 +1472,14 @@ void TestWorker::slotInit(QString serial_no) {
         can_message_t msg;
         m_can->Read(msg, 1);
     }
-    timecost.start();
+
     emit done(T_INIT, is_error);
 }
 int TestWorker::slotFlash() {
     is_error = 0;
     if (cfg.test.autoFlash) {
         if(cfg.test.flashx2){
-
-            //检查jlink
-            if(cfg.jlinkSn2.startsWith(cfg.jlinkSn1)){
-                is_error = 1;
-                msg_send(tr("未进行烧录，请不要将两块板配置为同一个jlink"), is_error);
-            }
-
-
-
-            //烧录底板
-            if ((!is_error)&&QFile::exists(cfg.binDir2)) {
-
-                if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type2, cfg.binDir2, cpuids2, cfg.jlinkSn2)) {
-                    is_error = 1;
-                    msg_send(tr("底板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线"), is_error);
-                } else {
-                    msg_send(tr("底板完成，等待烧录上板..."));
-                    myHelper::Sleep(2 * 1000);
-                }
-            } else {
-                is_error = 1;
-                msg_send(tr("烧录文件不存在!!!"), is_error);
-            }
-
-            //烧录上板
-            if ((!is_error)&&QFile::exists(cfg.binDir)) {
-
-                if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids, cfg.jlinkSn1)) {
-                    is_error = 1;
-                    msg_send(tr("上板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线"), is_error);
-                } else {
-                    msg_send(tr("上板完成，等待启动..."));
-                    myHelper::Sleep(2 * 1000);
-                }
-            } else {
-                is_error = 1;
-                msg_send(tr("烧录文件不存在!!!"), is_error);
-            }
-
+            doFlashx2();
         }else{
             if (QFile::exists(cfg.binDir)) {
                 if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids)) {
@@ -1455,90 +1502,155 @@ int TestWorker::slotFlash() {
 
 int TestWorker::slotFlashOnly() {
     is_error = 0;
-    if (cfg.test.autoFlash) {
-        if(cfg.test.flashx2){
-            //烧录底板
-            if (QFile::exists(cfg.binDir2)) {
 
-                if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type2, cfg.binDir2, cpuids2, cfg.jlinkSn2)) {
-                    is_error = 1;
-                    msg_send(tr("底板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线"), is_error);
-                } else {
-                    msg_send(tr("底板烧录完成，等待烧录上板..."));
-                    myHelper::Sleep(2 * 1000);
-                }
-            } else {
+    if(cfg.test.flashx2){
+        doFlashx2();
+    }else{
+        if (QFile::exists(cfg.binDir)) {
+            if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids)) {
                 is_error = 1;
-                msg_send(tr("烧录文件不存在!!!"), is_error);
-            }
-
-            //烧录上板
-            if(!is_error){
-                if (QFile::exists(cfg.binDir)) {
-
-                    if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids, cfg.jlinkSn1)) {
-                        is_error = 1;
-                        msg_send(tr("上板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线"), is_error);
-                    } else {
-                        msg_send(tr("上板烧录完成！"));
-                        myHelper::Sleep(2 * 1000);
-                    }
-                } else {
-                    is_error = 1;
-                    msg_send(tr("烧录文件不存在!!!"), is_error);
-                }
-            }
-
-        }else{
-            if (QFile::exists(cfg.binDir)) {
-                if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids)) {
-                    is_error = 1;
-                    msg_send(tr("烧录出错!!!"), is_error);
-                } else {
-                    msg_send(tr("完成，等待启动..."));
-                    myHelper::Sleep(2 * 1000);
-                }
+                msg_send(tr("烧录出错!!!"), is_error);
             } else {
-                is_error = 1;
-                msg_send(tr("烧录文件不存在!!!"), is_error);
+                msg_send(tr("完成，等待启动..."));
+                myHelper::Sleep(2 * 1000);
             }
+        } else {
+            is_error = 1;
+            msg_send(tr("烧录文件不存在!!!"), is_error);
         }
-    } else {
     }
-    emit done(T_FLASHONLY, is_error);
+
+//    emit done(T_FLASHONLY, is_error);
     return is_error;
 }
 
 
+void TestWorker::doFlashx2(){
+    //检查jlink
+    if(cfg.jlinkSn2.startsWith(cfg.jlinkSn1)){
+        is_error = 1;
+        msg_send(tr("未进行烧录，请不要将两块板配置为同一个jlink"), is_error);
+    }
+    //烧录底板
+    if (QFile::exists(cfg.binDir2)) {
+        msg_send("--->烧录底板...");
+        msg_send(tr("芯片类型:%1,jlink序列号:%2,速率%3k")
+                 .arg(cfg.test.type2)
+                 .arg(cfg.jlinkSn2)
+                 .arg(JLINK_SWD_SPEED));
+        if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type2, cfg.binDir2, cpuids2, cfg.jlinkSn2)) {
+            is_error = 1;
+            msg_send(tr("底板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线后重试"), is_error);
+        } else {
+            msg_send(tr("底板烧录完成！"));
+            myHelper::Sleep(2 * 1000);
+        }
+    } else {
+        is_error = 1;
+        msg_send(tr("烧录文件不存在!!!"), is_error);
+    }
+
+    //烧录上板
+    if(!is_error){
+        if (QFile::exists(cfg.binDir)) {
+            msg_send("--->烧录上板...");
+            msg_send(tr("芯片类型:%1,jlink序列号:%2,速率%3k")
+                     .arg(cfg.test.type)
+                     .arg(cfg.jlinkSn1)
+                     .arg(JLINK_SWD_SPEED));
+            if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids, cfg.jlinkSn1)) {
+                is_error = 1;
+                msg_send(tr("上板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线后重试"), is_error);
+            } else {
+                msg_send(tr("上板烧录完成！"));
+                myHelper::Sleep(2 * 1000);
+            }
+        } else {
+            is_error = 1;
+            msg_send(tr("烧录文件不存在!!!"), is_error);
+        }
+    }
+}
+
 void TestWorker::slotAIcheck() {
+
+    if(cfg.test.batSimEn&&batSimRequire){
+        msg_send(tr("当前在模拟电池环境下测试。"),0);
+        if(connect_bat_sim()!= BatSim_Err::BatSim_Err_OK){
+            is_error = 1;
+            // 输出
+            emit done(T_EXIT, is_error);
+            return;
+        }
+    }
+
     if(cfg.test.calibration){
         msg_send(tr("校准开始..."));
         int index = table.size();
         is_error = 0;
 
+        int retryCnt = 10;
+        msg_send(tr("等待afe芯片启动和采样稳定，%1s...").arg(retryCnt));
+        while(retryCnt-->0){
+            // 读取待测板 模拟量数据
+            Sleep(1000);
+//            memset(&test_data, 0, sizeof(test_data));
+//            ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+        }
+
+//        for(int idx = 0; idx < current_vol_num; idx++){
+//            msg_send(tr("液冷板读数，%1-----%2").arg(idx+1).arg(test_data.Ucell[idx]));
+//        }
+
         double stdVolt = double(batSim->voltSet)/1000;
         double testVolt[2] = {3.0,3.7};
         double diff = 0;
 
-        msg_send(tr("配置基准电压 %1V").arg(stdVolt),is_error);
+        msg_send(tr("配置基准电压 %1V，下发校准指令...").arg(stdVolt),is_error);
         // 校准
-        for(int idx = 0; idx < current_vol_num; idx++){
-            if(!set_52_calibration(current_addr,idx,stdVolt)){
-                is_error = 1;
-                break;
-            }
+//        for(int idx = 0; idx < current_vol_num; idx++){
+//            if(!set_52_calibration(current_addr,idx,stdVolt)){
+//                is_error = 1;
+//                break;
+//            }
+//        }
+        if(!set_52_calibration(current_addr,stdVolt)){
+            is_error = 1;
         }
+
         if(is_error){
             msg_send(tr("校准失败..."),is_error);
-            emit done(T_AI_CHK, is_error);
+            emit done(T_EXIT, is_error);
             return;
         }else{
-            msg_send(tr("校准完成..."),is_error);
+            // 读取待测板 模拟量数据
+            int retryCnt = 5;
+            while(retryCnt-->0){
+                // 读取待测板 模拟量数据
+                Sleep(500);
+                memset(&test_data, 0, sizeof(test_data));
+                ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+            }
+
+            double voltAvg = 0;
+            for(int idx = 0; idx < current_vol_num; idx++){
+                voltAvg += test_data.Ucell[idx];
+            }
+            voltAvg = voltAvg/current_vol_num;
+            if(fabs(voltAvg - stdVolt) > 0.005){
+                is_error = 1;
+                msg_send(tr("校准失败 校准后回读平均值%1").arg(QString::number(voltAvg,'f',4)),is_error);
+                emit done(T_EXIT, is_error);
+                return;
+            }else{
+                msg_send(tr("校准完成 校准后回读平均值%1").arg(QString::number(voltAvg,'f',4)),is_error);
+            }
+
         }
 
         msg_send(tr("模拟量测试开始..."));
 
-        //电压相关内容测区间内的最高电压和最低电压
+        //电压相关内容测区间内的最高电压和最低电压,包含0则重测校准电压
         for(int testCnt = 0; testCnt<2; testCnt++){
 
             memset(&bmu2_data, 0, sizeof(bmu2_data));
@@ -1607,16 +1719,27 @@ void TestWorker::slotAIcheck() {
                 do {
                     if ((test_data.Ucell[i] < cfg.min_u_cell) || (test_data.Ucell[i] > cfg.max_u_cell)) {
                         is_error = 1;
-                        msg_send(tr("电压%1[不在范围内]: 待测值%2, 标准值%3").arg(i + 1).arg(test_data.Ucell[i]).arg(bmu2_data.Ucell[i]), is_error);
+                        msg_send(tr("电压%1[不在范围内]: 待测值%2, 标准值%3")
+                                 .arg(i+1, 2, 10, QChar('0'))
+                                 .arg(QString::number(test_data.Ucell[i],'f',3))
+                                 .arg(QString::number(bmu2_data.Ucell[i],'f',4)), is_error);
                         break;
                     }
                     diff = fabs(test_data.Ucell[i] - bmu2_data.Ucell[i]);
                     if (diff > cfg.diff_u_cell) {
                         is_error = 1;
-                        msg_send(tr("电压%1[异常]: 待测值%2, 标准值%3,差值 %4").arg(i + 1).arg(test_data.Ucell[i]).arg(bmu2_data.Ucell[i]).arg(diff), is_error);
+                        msg_send(tr("电压%1[异常]: 待测值%2, 标准值%3,差值 %4")
+                                 .arg(i+1, 2, 10, QChar('0'))
+                                 .arg(QString::number(test_data.Ucell[i],'f',3))
+                                 .arg(QString::number(bmu2_data.Ucell[i],'f',4))
+                                 .arg(QString::number(diff,'f',4)), is_error);
                         break;
                     }
-                    msg_send(tr("电压%1合格：待测值%2, 标准值%3,差值 %4").arg(i + 1).arg(test_data.Ucell[i]).arg(bmu2_data.Ucell[i]).arg(diff));
+                    msg_send(tr("电压%1合格：待测值%2, 标准值%3,差值 %4")
+                             .arg(i+1, 2, 10, QChar('0'))
+                             .arg(QString::number(test_data.Ucell[i],'f',3))
+                             .arg(QString::number(bmu2_data.Ucell[i],'f',4))
+                             .arg(QString::number(diff,'f',4)));
                     is_error = 0;
                 } while (0);
                 table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td title=%5>%6</td></tr>")
@@ -1640,17 +1763,28 @@ void TestWorker::slotAIcheck() {
     //            bmu2_data.Tcell[i] = 25.0f;
                 if ((test_data.Tcell[i] < cfg.min_t_cell) || (test_data.Tcell[i] > cfg.max_t_cell)) {
                     is_error = 1;
-                    msg_send(tr("温度%1[不在范围内]: 待测值%2, 标准值%3").arg(i + 1).arg(test_data.Tcell[i]).arg(bmu2_data.Tcell[i]), is_error);
+                    msg_send(tr("温度%1[不在范围内]: 待测值%2, 标准值%3")
+                             .arg(i+1, 2, 10, QChar('0'))
+                             .arg(QString::number(test_data.Tcell[i],'f',2))
+                             .arg(QString::number(bmu2_data.Tcell[i],'f',2)), is_error);
                     break;
                 }
                 diff = fabs(test_data.Tcell[i] - bmu2_data.Tcell[i]);
                 if (diff > cfg.diff_t_cell) {
                     is_error = 1;
-                    msg_send(tr("电芯温度%1[异常]: 待测值%2, 标准值%3,差值 %4").arg(i + 1).arg(test_data.Tcell[i]).arg(bmu2_data.Tcell[i]).arg(diff), is_error);
+                    msg_send(tr("电芯温度%1[异常]: 待测值%2, 标准值%3,差值 %4")
+                             .arg(i+1, 2, 10, QChar('0'))
+                             .arg(QString::number(test_data.Tcell[i],'f',2))
+                             .arg(QString::number(bmu2_data.Tcell[i],'f',2))
+                             .arg(QString::number(diff,'f',2)), is_error);
                     break;
                 }
                 is_error = 0;
-                msg_send(tr("电芯温度%1合格：待测值%2, 标准值%3, 差值 %4").arg(i + 1).arg(test_data.Tcell[i]).arg(bmu2_data.Tcell[i]).arg(diff));
+                msg_send(tr("电芯温度%1合格：待测值%2, 标准值%3, 差值 %4")
+                         .arg(i+1, 2, 10, QChar('0'))
+                         .arg(QString::number(test_data.Tcell[i],'f',2))
+                         .arg(QString::number(bmu2_data.Tcell[i],'f',2))
+                         .arg(QString::number(diff,'f',2)));
             } while (0);
             table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td title=%5>%6</td></tr>")
                          .arg(++index)
@@ -1666,11 +1800,19 @@ void TestWorker::slotAIcheck() {
                 diff = fabs(test_data.Tpole[i] - bmu2_data.Tpole[i]);
                 if (diff > cfg.diff_t_cell) {
                     is_error = 1;
-                    msg_send(tr("极柱温度%1[异常]:%2,%3,差值 %4").arg(i + 1).arg(test_data.Tpole[i]).arg(bmu2_data.Tpole[i]).arg(diff), is_error);
+                    msg_send(tr("极柱温度%1[异常]:%2,%3,差值 %4")
+                             .arg(i+1, 2, 10, QChar('0'))
+                             .arg(QString::number(test_data.Tpole[i],'f',2))
+                             .arg(QString::number(bmu2_data.Tpole[i],'f',2))
+                             .arg(QString::number(diff,'f',2)), is_error);
                     break;
                 }
                 is_error = 0;
-                msg_send(tr("极柱温度%1合格:%2,%3,差值 %4").arg(i + 1).arg(test_data.Tpole[i]).arg(bmu2_data.Tpole[i]).arg(diff));
+                msg_send(tr("极柱温度%1合格:%2,%3,差值 %4")
+                         .arg(i+1, 2, 10, QChar('0'))
+                         .arg(QString::number(test_data.Tpole[i],'f',2))
+                         .arg(QString::number(bmu2_data.Tpole[i],'f',2))
+                         .arg(QString::number(diff,'f',2)));
             } while (0);
             table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td title=%5>%6</td></tr>")
                          .arg(++index)
@@ -1686,10 +1828,52 @@ void TestWorker::slotAIcheck() {
         msg_send(tr("模拟量测试开始..."));
         int index = table.size();
         is_error = 0;
+
+        double stdVolt = double(batSim->voltSet)/1000;
+
+        msg_send(tr("配置基准电压 %1V...").arg(stdVolt),is_error);
+
+        for(int idx = 0; idx < current_vol_num; idx++){
+
+            float volt,curr;
+            batSim->BatBoxSetVolt(idx+1,int(stdVolt*1000));
+
+            int retryCnt = 5;
+            while(retryCnt>0){
+
+                batSim->BatBoxGetVoltAndCurr(idx+1,volt,curr);
+                if(fabs(stdVolt-double(volt))<=0.001){
+                    //电压稳定
+                    batSim->BatBoxGetVoltAndCurr(idx+1,volt,curr);
+                    bmu2_data.Ucell[idx] = QString::number(volt,'f',4).toDouble();
+                    bmu2_data.Udc += bmu2_data.Ucell[idx];
+                    break;
+                }
+            }
+            if(retryCnt <= 0){
+                is_error = 1;
+                msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(stdVolt).arg(volt),is_error);
+                emit done(T_AI_CHK, is_error);
+            }
+        }
+
+
+//
+
         // 读取待测板 模拟量数据
         memset(&test_data, 0, sizeof(test_data));
         memset(&bmu2_data, 0, sizeof(bmu2_data));
         ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+
+        int retryCnt = 100;
+        int sleeptime = 100;
+        msg_send(tr("等待afe芯片启动和采样稳定，%1s...").arg(retryCnt*sleeptime /1000 ));
+        while(retryCnt-->0){
+            // 读取待测板 模拟量数据
+            Sleep(sleeptime);
+            memset(&test_data, 0, sizeof(test_data));
+            ReadALL(current_addr, BMSP_VALUE_BATT_CURR, test_data);
+        }
 
         // 读取标准板2 模拟量数据
         if(cfg.test.batSimEn){
@@ -1902,6 +2086,17 @@ int TestWorker::slotEnvCheck() {
     return is_error;
 }
 void TestWorker::slotBALANCE_CHK() {
+
+    if(cfg.test.batSimEn&&batSimRequire){
+        msg_send(tr("当前在模拟电池环境下测试。"),0);
+        if(connect_bat_sim()!= BatSim_Err::BatSim_Err_OK){
+            is_error = 1;
+            // 输出
+            emit done(T_EXIT, is_error);
+            return;
+        }
+    }
+
     if(cfg.test.bmuHwVer.startsWith("BMU-KB52SA")){
         int index = table.size();
         balCmdList = balSettingDialog::loadBalCmdLis(cfg.balSetDir);
@@ -1944,11 +2139,11 @@ void TestWorker::slotBALANCE_CHK() {
             Sleep(200);
 
             msg_send(tr("-->第%1组均衡开启：通道A-%2 %3、通道B-%4 %5、通道C-%6 %7、通道D-%8 %9...")
-                     .arg(i+1)
-                     .arg(idX_t.bits.idxA+1).arg(drX_t.bits.drcA==1?"放电":"充电")
-                     .arg(idX_t.bits.idxB+1).arg(drX_t.bits.drcB==1?"放电":"充电")
-                     .arg(idX_t.bits.idxC+1).arg(drX_t.bits.drcC==1?"放电":"充电")
-                     .arg(idX_t.bits.idxD+1).arg(drX_t.bits.drcD==1?"放电":"充电"),0);
+                     .arg(i+1, 2, 10, QChar('0'))
+                     .arg(idX_t.bits.idxA+1,2).arg(drX_t.bits.drcA==1?"放电":"充电")
+                     .arg(idX_t.bits.idxB+1,2).arg(drX_t.bits.drcB==1?"放电":"充电")
+                     .arg(idX_t.bits.idxC+1,2).arg(drX_t.bits.drcC==1?"放电":"充电")
+                     .arg(idX_t.bits.idxD+1,2).arg(drX_t.bits.drcD==1?"放电":"充电"),0);
             QElapsedTimer  tms;
             tms.start();
             int cnt = cfg.cnt_balance;
@@ -2035,23 +2230,23 @@ void TestWorker::slotBALANCE_CHK() {
                                 if (0x01 == chgMd) {
                                     // 放电
                                     if ((CountCurAvg[idx] < cfg.min_balance_i) || (CountCurAvg[idx] > (cfg.max_balance_i))) {
-                                        qDebug() << (QString("通道%1 充电均衡[异常],测量电流 %2").arg(chId).arg(CountCurAvg[idx]));
+                                        //qDebug() << (QString("通道%1 充电均衡[异常],测量电流 %2").arg(chId).arg(CountCurAvg[idx]));
                                         idxErrorFlag[idx] = 1;
                                     }
                                     // 待测板本身检测 均衡通道为1,均衡电流>3A;
                                     if (CheckCurSlefAvg[idx] < cfg.min_balance_i) {
-                                        qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(chId).arg(CheckCurSlefAvg[idx]));
+                                        //qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(chId).arg(CheckCurSlefAvg[idx]));
                                         idxErrorFlag[idx] = 1;
                                     }
                                 }else if (0x02 == chgMd){
                                     // 充电
                                     if ((CountCurAvg[idx] > -cfg.min_balance_i) || (CountCurAvg[idx] < (-cfg.max_balance_i))) {
-                                        qDebug() << (QString("通道%1 放电均衡[异常],测量电流 %2").arg(chId).arg(CountCurAvg[idx]));
+                                        //qDebug() << (QString("通道%1 放电均衡[异常],测量电流 %2").arg(chId).arg(CountCurAvg[idx]));
                                         idxErrorFlag[idx] = 1;
                                     }
                                     // 待测板本身检测 均衡通道为1,均衡电流>3A;
                                     if (CheckCurSlefAvg[idx] > -cfg.min_balance_i) {
-                                        qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(chId).arg(CheckCurSlefAvg[idx]));
+                                        //qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(chId).arg(CheckCurSlefAvg[idx]));
                                         idxErrorFlag[idx] = 1;
                                     }
                                 }
@@ -2088,11 +2283,11 @@ void TestWorker::slotBALANCE_CHK() {
                 int chId = (1 + idx*13 + ((idX_t.word>>(idx*4))&0x0f));
                 int chgMd  = (drX_t.bytes>>(idx*2))&0x03;
                 msg_send(tr("通道%1 %2均衡%3,测量电流 %4A,自检电流：%5A")
-                             .arg(chId)
+                             .arg(chId, 2, 10, QChar('0'))
                              .arg((chgMd == 0x01 ? tr("放电") : tr("充电")))
                              .arg((idxErrorFlag[idx] ? tr("[异常]") : tr("合格")))
-                             .arg(CountCurAvg[idx])
-                             .arg(CheckCurSlefAvg[idx]),idxErrorFlag[idx]);
+                             .arg(QString::number(CountCurAvg[idx],'f',4))
+                             .arg(QString::number(CheckCurSlefAvg[idx],'f',2)),idxErrorFlag[idx]);
 
 
                 table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td></tr>")
@@ -2103,7 +2298,7 @@ void TestWorker::slotBALANCE_CHK() {
                              .arg(idxErrorFlag[idx] ? "FAIL" : "PASS");
             }
             msg_send(tr("第%1组均衡测试结束，%2,耗时%3ms<--")
-                         .arg(i+1)
+                         .arg(i+1, 2, 10, QChar('0'))
                          .arg((is_error ? tr("[异常]") : tr("合格")))
                          .arg(tms.elapsed())
                      ,is_error);
@@ -2271,11 +2466,11 @@ void TestWorker::slotBALANCE_CHK() {
 
             for(int idx = i; idx < current_vol_num; idx+=2){
                 msg_send(tr("通道%1 %2均衡%3,测量电流 %4,自检电流：%5")
-                             .arg(idx + 1)
+                             .arg(i+1, 2, 10, QChar('0'))
                              .arg("充电")
                              .arg((idxErrorFlag[idx] ? tr("[异常]") : tr("合格")))
-                             .arg(CountCurAvg[idx])
-                             .arg(CheckCurSlefAvg[idx])
+                             .arg(QString::number(CountCurAvg[idx],'f',4))
+                             .arg(QString::number(CheckCurSlefAvg[idx],'f',2))
                          ,idxErrorFlag[idx]);
                 table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td></tr>")
                              .arg(++index)
@@ -2749,7 +2944,8 @@ int TestWorker::slotExit(int do_report) {
     close_can();
 
     msg_send(tr("关闭模拟电池..."));
-    disconnect_bat_sim();
+    close_bat_sim();
+    //disconnect_bat_sim();
 
     emit done(T_EXIT, is_error);
     return is_error;

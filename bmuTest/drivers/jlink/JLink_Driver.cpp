@@ -17,6 +17,7 @@ JLink_Driver::JLink_Driver() {
             qDebug() << ("JLink_Driver[{0}] Driver initialization failed - could not allocate QLibrary");
         }
     }
+    qDebug()<<"JLink_Driver()";
 }
 
 JLink_Driver::~JLink_Driver() {
@@ -24,6 +25,7 @@ JLink_Driver::~JLink_Driver() {
         m_Library->unload();
         delete m_Library;
     }
+    qDebug()<<"~JLink_Driver()";
 }
 
 int _UnsecureDialog(const char* title, const char* message, uint32_t flags) {
@@ -33,7 +35,7 @@ int _UnsecureDialog(const char* title, const char* message, uint32_t flags) {
     return 0;
 }
 static void _LogHandler(const char* sLog) { qDebug() << "_LogHandler" << sLog; }
-static void _ErrorOutHandler(const char* sError) { myHelper::ShowMessageBoxError(sError, QObject::tr("J-Link")); }
+static void _ErrorOutHandler(const char* sError) { myHelper::ShowMessageBoxError(sError, QObject::tr("J-Link 连接错误")); }
 bool JLink_Driver::Init(QString device, uint32_t* ids ) {
     if (!m_Library) {
         myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化：内存错误！"));
@@ -47,13 +49,16 @@ bool JLink_Driver::Init(QString device, uint32_t* ids ) {
         }
     }
     disableDialog();
-    const char* sError;
+    int sError;
 
-    sError = probe_ConnectEx(_LogHandler, _ErrorOutHandler);
-    if (sError) {
-        _ErrorOutHandler(sError);
+
+//    sError = probe_ConnectEx(_LogHandler, _ErrorOutHandler);
+    sError = probe_Connect();
+    if (sError<0) {
         return false;
     }
+
+    target_SetInterfaceSpeed(JLINK_SWD_SPEED);
 
     probe_SetErrorCallback(_ErrorOutHandler);
     probe_SetWarningCallback(_ErrorOutHandler);
@@ -99,48 +104,53 @@ bool JLink_Driver::Init(QString device, uint32_t* ids, uint32_t sn ) {
         }
     }
     disableDialog();
-    const char* sError;
+    int sError;
     //---------------------------
     JLink_Types::ErrorCode temp;
-    bool snError = true;
+    bool snError = false;
 
-    for(int cnt = 0;cnt < 5;cnt++){
+    probe_Disconnect();
+    for(int cnt = 0;cnt < 2;cnt++){
         temp = probe_SelectBySerialNumber_USB(sn);
-        if(temp == JLink_Types::ErrorCode::OK){
-            snError = false;
+        if(int(temp) >= 0 ){
+            snError = true;
             break;
         }
     }
-    if(snError ){
+
+    if(snError == false){
         qDebug()<<"选用不可用的序列号"<<sn<<":"<<int(temp);
-//        myHelper::ShowMessageBoxError(QObject::tr("下载器选用失败:") + QString::number(int(temp)));
-//        return false;
-    }else{
-        qDebug()<<"选用正常的序列号"<<sn;
-    }
-    //----------------------
-    sError = probe_ConnectEx(_LogHandler, _ErrorOutHandler);
-    if (sError) {
-        _ErrorOutHandler(sError);
+        myHelper::ShowMessageBoxError(QObject::tr("下载器选用失败:") + sn + QString::number(int(temp)));
         return false;
+    }else{
+        qDebug()<<"选用正常的序列号"<<sn<<":"<<int(temp);;
     }
 
-    probe_SetErrorCallback(_ErrorOutHandler);
-    probe_SetWarningCallback(_ErrorOutHandler);
-    probe_SetHookUnsecureDialog(_UnsecureDialog);
+    //----------------------
+//    sError = probe_ConnectEx(_LogHandler, _ErrorOutHandler);
+    qDebug()<<"J-Link 连接...";
+    sError = probe_Connect();
+    if (sError<0) {
+        return false;
+    }else{
+
+    }
+
+    target_SetInterfaceSpeed(JLINK_SWD_SPEED);
+
     if (probe_IsConnected()) {
-        //qDebug() << probe_GetSerialNumber();
+
         JLink_Types::ErrorCode rc;
         char buf[1024];
         rc = target_SelectInterface(JLink_Types::TargetInterface::SWD);
+
         if (rc != JLink_Types::ErrorCode::OK) {
             qDebug() << ErrorCodeToString(rc);
-            myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化(SWD):") + ErrorCodeToString(rc));
         }
         rc = probe_ExecuteCommand((const char*)QString("device ").append(device).toLatin1(), buf, sizeof(buf));
+
         if (rc != JLink_Types::ErrorCode::OK) {
             qDebug() << ErrorCodeToString(rc) << buf;
-            myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化:") + ErrorCodeToString(rc));
             return false;
         }
         qDebug() << device;
@@ -149,7 +159,6 @@ bool JLink_Driver::Init(QString device, uint32_t* ids, uint32_t sn ) {
         int rc1 = target_ReadMemory_32(uid_addr, 3, ids, (uint8_t*)buf);
         qDebug() << rc1 << " status:" << buf << hex << ids[0] << ids[1] << ids[2];
         if (rc1 != 3 || uid_addr == 0) {
-            myHelper::ShowMessageBoxError(QObject::tr("无法完成初始化:无法识别MCU"), QObject::tr("下载器"));
             return false;
         }
     }
@@ -173,6 +182,37 @@ uint32_t JLink_Driver::GetUidAddr(QString device) {
         return 0;
     }
 }
+
+
+void JLink_Driver::setIOLevel(bool set){
+    if(set){
+        target_SelectInterface(JLink_Types::TargetInterface::JTAG);
+        io_set_tck();
+        io_set_tms();
+
+        QElapsedTimer  ms;
+        ms.start();
+        double timeCache = ms.elapsed();
+        while(ms.elapsed()-timeCache<500);
+
+        target_SelectInterface(JLink_Types::TargetInterface::SWD);
+
+    }else{
+        target_SelectInterface(JLink_Types::TargetInterface::JTAG);
+        io_reset_tck();
+        io_reset_tms();
+
+        QElapsedTimer  ms;
+        ms.start();
+        double timeCache = ms.elapsed();
+        while(ms.elapsed()-timeCache<500);
+
+        target_SelectInterface(JLink_Types::TargetInterface::SWD);
+    }
+
+
+}
+
 
 void JLink_Driver::test() {
     qDebug() << IsLoaded();

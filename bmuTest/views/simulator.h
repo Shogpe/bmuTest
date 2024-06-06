@@ -29,6 +29,7 @@ public:
     BatSim_Err InitBatSim();
     BatSim_Err DeInitBatSim();
 
+    bool batBoxRunStat = false;
     int errCode;
     int comNum;
     int batNum;

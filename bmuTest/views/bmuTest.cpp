@@ -265,6 +265,7 @@ void bmuTest::btn_clicked() {
             QString sn2 = QSettings("config.ini", QSettings::IniFormat).value("jlink/jlinkSn2", "0").toString();
 
             QByteArray cpuids;
+            log_to_widget(QString("读取cpu ID..."), 0);
             FirmwareManager::instance().ReadUUID(device, cpuids, sn);
             if (cpuids.length() == 0) {
                 log_to_widget("读上板cpu ID失败.", 1);
@@ -495,4 +496,6 @@ void bmuTest::on_btnFlashOnly_clicked()
 {
     emit doFlashOnly();
 }
+
+
 
