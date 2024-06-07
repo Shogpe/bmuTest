@@ -146,7 +146,6 @@ class TestWorker : public QObject {
     int connect_bat_sim();
     int close_bat_sim();
     int disconnect_bat_sim();
-
     //
     int get_all_addr(std::vector<board_addr> &addrs);  // 广播获取地址
     QString get_version(uint8_t addr);
@@ -154,7 +153,9 @@ class TestWorker : public QObject {
     std::vector<uint16_t> set_52_Addr_Out_ctrl(uint8_t addr,bool mode, bool ptp);
     std::vector<uint16_t> set_A00_bal_mode(uint8_t addr, uint16_t chBit , uint8_t mode, bool ptp);
     bool set_52_calibration(uint8_t addr, uint16_t ch, double tarVolt);
-    bool set_52_calibration(uint8_t addr, double tarVolt);
+    bool set_52_calibration(uint8_t addr, double tarVolt);    
+    bool BatBoxGetVoltAndCurrAndDelay(int nBoxID, float &fVolt, float &fCurrent,double stdVol);
+    bool BatBoxGetVoltAndCurrAndDelay(int nBoxID, float &fVolt, float &fCurrent);
 
     std::vector<uint16_t> set_52_bal_mode(uint8_t addr, uint16_t mode, bmu52BalIdx_T idxT, bmu52Baldrc_T drcT);
     bool a00_Write_Sn(uint8_t addr);

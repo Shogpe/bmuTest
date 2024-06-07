@@ -218,8 +218,8 @@ void bmuTest::btn_clicked() {
     timer->stop();
     if (btn->objectName() == "btnStart") {
         Qt::CheckState chk_state = findTreeItemState(tr("测试项目"));
-        if (chk_state == Qt::PartiallyChecked) {
-            if (myHelper::ShowMessageBoxQuesion(tr("未完整测试，是否继续？")) != QDialog::Accepted) {
+        if (chk_state == Qt::PartiallyChecked) {                       
+            if (myHelper::ShowMessageBoxQuesion(tr("未完整测试，是否继续？")) != QDialog::Accepted) {               
                 return;
             }
         } else if (chk_state == Qt::Unchecked) {
@@ -227,8 +227,8 @@ void bmuTest::btn_clicked() {
             return;
         }
 
-        if(findTreeItemState(treeList.at(1)) == Qt::Checked
-         ||findTreeItemState(treeList.at(2)) == Qt::Checked){
+        if(findTreeItemState(treeList.at(0)) == Qt::Checked
+         ||findTreeItemState(treeList.at(1)) == Qt::Checked){
             m_worker->batSimRequire = true;
         }else{
             m_worker->batSimRequire = false;

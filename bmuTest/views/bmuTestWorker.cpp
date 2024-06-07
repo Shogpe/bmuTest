@@ -385,6 +385,7 @@ int TestWorker::connect_bat_sim(){
 }
 
 int TestWorker::close_bat_sim(){
+    batSim->batBoxRunStat = false;
     for(int idx = 1; idx <= batSim->batNum; idx++){
         if(!batSim->BatBoxClose(idx)){
             return BatSim_Err_VBat_Closs_Error;
@@ -862,8 +863,8 @@ bool TestWorker::set_52_calibration(uint8_t addr, uint16_t ch, double tarVolt) {
     int retryCnt = 5;
     float volt,curr;
 
-    while(retryCnt>0){
-        batSim->BatBoxGetVoltAndCurr(ch+1,volt,curr);
+    while(retryCnt-->0){
+        BatBoxGetVoltAndCurrAndDelay(ch+1,volt,curr,tarVolt);
         if(fabs(tarVolt-double(volt))<=0.001){
             //电压稳定
             break;
@@ -931,12 +932,13 @@ bool TestWorker::set_52_calibration(uint8_t addr, double tarVolt) {
     int retryCnt = 5;
     float volt,curr;
 
-    while(retryCnt>0){
-        batSim->BatBoxGetVoltAndCurr(1,volt,curr);
+    while(retryCnt-->0){
+        BatBoxGetVoltAndCurrAndDelay(1,volt,curr,tarVolt);
         if(fabs(tarVolt-double(volt))<=0.001){
             //电压稳定
             break;
-        }
+        }        
+        msg_send(tr("差值：tarVolt:%1 volt%2").arg(double(tarVolt)).arg(double(volt)));
     }
     if(retryCnt <= 0){
         //电池配置失败
@@ -967,6 +969,32 @@ bool TestWorker::set_52_calibration(uint8_t addr, double tarVolt) {
 
         return true;
     }
+}
+
+bool TestWorker::BatBoxGetVoltAndCurrAndDelay(int nBoxID, float &fVolt, float &fCurrent,double stdVol)
+{
+    bool res = false;
+    fVolt = 0;
+    fCurrent = 0;
+    int stdv = (int)(stdVol*1000);
+    QThread::msleep(50);
+    if(batSim->BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent) == false){
+        batSim->BatBoxClose(nBoxID);
+        batSim->BatBoxOpen(nBoxID);
+        batSim->BatBoxConnect(nBoxID);
+        batSim->BatBoxSetVoltAndCurr(nBoxID,stdVol,3000);
+        QThread::msleep(100);
+        res = batSim->BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent);
+    }else{
+        res = true;
+    }
+    return res;
+}
+
+bool TestWorker::BatBoxGetVoltAndCurrAndDelay(int nBoxID, float &fVolt, float &fCurrent)
+{
+    QThread::msleep(20);
+    return batSim->BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent);
 }
 
 std::vector<uint16_t> TestWorker::set_A00_bal_mode(uint8_t addr, uint16_t chBit , uint8_t mode, bool ptp) {
@@ -1570,6 +1598,10 @@ void TestWorker::doFlashx2(){
             msg_send(tr("烧录文件不存在!!!"), is_error);
         }
     }
+
+    if(is_error == 0){
+        myHelper::ShowMessageBoxInfo(tr("请重新上下电"));
+    }
 }
 
 void TestWorker::slotAIcheck() {
@@ -1603,7 +1635,7 @@ void TestWorker::slotAIcheck() {
 //        }
 
         double stdVolt = double(batSim->voltSet)/1000;
-        double testVolt[2] = {3.0,3.7};
+        double testVolt[2] = {3.0,3.6};
         double diff = 0;
 
         msg_send(tr("配置基准电压 %1V，下发校准指令...").arg(stdVolt),is_error);
@@ -1658,24 +1690,28 @@ void TestWorker::slotAIcheck() {
             for(int idx = 0; idx < current_vol_num; idx++){
 
                 float volt,curr;
+                QThread::msleep(50);
                 batSim->BatBoxSetVolt(idx+1,int(testVolt[testCnt]*1000));
 
                 int retryCnt = 5;
-                while(retryCnt>0){
-
-                    batSim->BatBoxGetVoltAndCurr(idx+1,volt,curr);
-                    if(fabs(testVolt[testCnt]-double(volt))<=0.001){
+                while(retryCnt-->0){
+                    BatBoxGetVoltAndCurrAndDelay(idx+1,volt,curr,testVolt[testCnt]);
+                    if(fabs(testVolt[testCnt]-double(volt))<=0.002){
                         //电压稳定
-                        batSim->BatBoxGetVoltAndCurr(idx+1,volt,curr);
+                        //BatBoxGetVoltAndCurrAndDelay(idx+1,volt,curr,testVolt[testCnt]);
                         bmu2_data.Ucell[idx] = QString::number(volt,'f',4).toDouble();
                         bmu2_data.Udc += bmu2_data.Ucell[idx];
+                        //msg_send(tr("正常 retryCnt:%1 id:%2 abs:%3").arg(retryCnt).arg(idx+1).arg(fabs(testVolt[testCnt]-double(volt))),1);
                         break;
                     }
+                    msg_send(tr("延迟 retryCnt:%1 id:%2 abs:%3").arg(retryCnt).arg(idx+1).arg(fabs(testVolt[testCnt]-double(volt))));
+                    //Sleep(1000);
                 }
                 if(retryCnt <= 0){
                     is_error = 1;
                     msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(testVolt[testCnt]).arg(volt),is_error);
                     emit done(T_AI_CHK, is_error);
+                    return;
                 }
             }
 
@@ -1836,15 +1872,15 @@ void TestWorker::slotAIcheck() {
         for(int idx = 0; idx < current_vol_num; idx++){
 
             float volt,curr;
+            QThread::msleep(50);
             batSim->BatBoxSetVolt(idx+1,int(stdVolt*1000));
 
             int retryCnt = 5;
-            while(retryCnt>0){
-
-                batSim->BatBoxGetVoltAndCurr(idx+1,volt,curr);
-                if(fabs(stdVolt-double(volt))<=0.001){
+            while(retryCnt-->0){
+                BatBoxGetVoltAndCurrAndDelay(idx+1,volt,curr,stdVolt);
+                if(fabs(stdVolt-double(volt))<=0.002){
                     //电压稳定
-                    batSim->BatBoxGetVoltAndCurr(idx+1,volt,curr);
+                    //BatBoxGetVoltAndCurrAndDelay(idx+1,volt,curr,stdVolt);
                     bmu2_data.Ucell[idx] = QString::number(volt,'f',4).toDouble();
                     bmu2_data.Udc += bmu2_data.Ucell[idx];
                     break;
@@ -1854,6 +1890,7 @@ void TestWorker::slotAIcheck() {
                 is_error = 1;
                 msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(stdVolt).arg(volt),is_error);
                 emit done(T_AI_CHK, is_error);
+                return;
             }
         }
 
@@ -1881,7 +1918,7 @@ void TestWorker::slotAIcheck() {
             for(int idx = 0; idx < current_vol_num; idx++){
                 float volt = 0;
                 float curr = 0;
-                batSim->BatBoxGetVoltAndCurr(idx+1,volt,curr);
+                BatBoxGetVoltAndCurrAndDelay(idx+1,volt,curr);
                 bmu2_data.Ucell[idx] = QString::number(volt,'f',4).toDouble();
                 bmu2_data.Udc += bmu2_data.Ucell[idx];
             }
@@ -2189,12 +2226,24 @@ void TestWorker::slotBALANCE_CHK() {
                         }
                         int chId = (1 + idx*13 + ((idX_t.word>>(idx*4))&0x0f));
                         int chgMd  = (drX_t.bytes>>(idx*2))&0x03;
-
-                        //读模拟电池电流
-                        if((!batSim->BatBoxGetVoltAndCurr(chId , fVolt[idx], fCurrent[idx]))
-                                ||fabs(fCurrent[idx])<0.2){
-                            batSim->BatBoxGetVoltAndCurr(chId , fVolt[idx], fCurrent[idx]);
+                        int retryCnt = 5;
+                        while(retryCnt-->0){
+                            //读模拟电池电流
+                            if((BatBoxGetVoltAndCurrAndDelay(chId , fVolt[idx], fCurrent[idx]))
+                                    && fabs(fCurrent[idx])>=0.2){
+                                break;
+                            }
                         }
+                        if(retryCnt <= 0){
+                            is_error = 1;
+                            msg_send(tr("读取模拟电池电流失败-->通道%1,测量电流 %2,自检电流：%3")
+                                                                 .arg(chId)
+                                                                 .arg(QString::number(fCurrent[idx]/1000,'f',2).toDouble())
+                                                                 .arg(test_data.BalI52[idx]),1);
+                            emit done(T_EXIT, is_error);
+                            return;
+                        }
+
 
                         test_current[idx] = QString::number(fCurrent[idx]/1000,'f',2).toDouble();
 //                        msg_send(tr("-->通道%1,测量电流 %2,自检电流：%3")
@@ -2392,7 +2441,7 @@ void TestWorker::slotBALANCE_CHK() {
                             float fVolt = 0;
                             float fCurrent = 0;
                             //读模拟电池电流
-                            batSim->BatBoxGetVoltAndCurr(chId , fVolt, fCurrent);
+                            BatBoxGetVoltAndCurrAndDelay(chId , fVolt, fCurrent);
                             test_current[idx] = QString::number(fCurrent/1000,'f',2).toDouble();
                         }else{
                             test_current[idx] = (bmu2_data.Ucell[idx] - bmu1_data.Ucell[idx]) * 1000 / (cfg.test.resFixValue);
