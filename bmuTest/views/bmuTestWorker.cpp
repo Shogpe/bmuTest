@@ -1781,8 +1781,8 @@ void TestWorker::slotAIcheck() {
                 table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td title=%5>%6</td></tr>")
                              .arg(++index)
                              .arg(tr("%1#电压").arg(i + 1))
-                             .arg(bmu2_data.Ucell[i])
-                             .arg(test_data.Ucell[i])
+                             .arg(QString::number(bmu2_data.Ucell[i],'f',3))
+                             .arg(QString::number(test_data.Ucell[i],'f',3))
                              .arg(diff)
                              .arg(is_error ? "FAIL" : "PASS");
             }
@@ -1825,8 +1825,8 @@ void TestWorker::slotAIcheck() {
             table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td title=%5>%6</td></tr>")
                          .arg(++index)
                          .arg(tr("%1#温度").arg(i + 1))
-                         .arg(bmu2_data.Tcell[i])
-                         .arg(test_data.Tcell[i])
+                         .arg(QString::number(bmu2_data.Tcell[i],'f',1))
+                         .arg(QString::number(test_data.Tcell[i],'f',1))
                          .arg(diff)
                          .arg(is_error ? "FAIL" : "PASS");
         }
@@ -1853,8 +1853,8 @@ void TestWorker::slotAIcheck() {
             table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td title=%5>%6</td></tr>")
                          .arg(++index)
                          .arg(tr("%1#极柱").arg(i + 1))
-                         .arg(bmu2_data.Tpole[i])
-                         .arg(test_data.Tpole[i])
+                         .arg(QString::number(bmu2_data.Tpole[i],'f',1))
+                         .arg(QString::number(test_data.Tpole[i],'f',1))
                          .arg(diff)
                          .arg(is_error ? "FAIL" : "PASS");
         }
@@ -1976,8 +1976,8 @@ void TestWorker::slotAIcheck() {
             table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td title=%5>%6</td></tr>")
                          .arg(++index)
                          .arg(tr("%1#电压").arg(i + 1))
-                         .arg(bmu2_data.Ucell[i])
-                         .arg(test_data.Ucell[i])
+                         .arg(QString::number(bmu2_data.Ucell[i],'f',3))
+                         .arg(QString::number(test_data.Ucell[i],'f',3))
                          .arg(diff)
                          .arg(is_error ? "FAIL" : "PASS");
         }
@@ -2001,8 +2001,8 @@ void TestWorker::slotAIcheck() {
             table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td title=%5>%6</td></tr>")
                          .arg(++index)
                          .arg(tr("%1#温度").arg(i + 1))
-                         .arg(bmu2_data.Tcell[i])
-                         .arg(test_data.Tcell[i])
+                         .arg(QString::number(bmu2_data.Tcell[i],'f',1))
+                         .arg(QString::number(test_data.Tcell[i],'f',1))
                          .arg(diff)
                          .arg(is_error ? "FAIL" : "PASS");
         }
@@ -2021,8 +2021,8 @@ void TestWorker::slotAIcheck() {
             table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td title=%5>%6</td></tr>")
                          .arg(++index)
                          .arg(tr("%1#极柱").arg(i + 1))
-                         .arg(bmu2_data.Tpole[i])
-                         .arg(test_data.Tpole[i])
+                         .arg(QString::number(bmu2_data.Tpole[i],'f',1))
+                         .arg(QString::number(test_data.Tpole[i],'f',1))
                          .arg(diff)
                          .arg(is_error ? "FAIL" : "PASS");
         }
@@ -2342,8 +2342,8 @@ void TestWorker::slotBALANCE_CHK() {
                 table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td></tr>")
                              .arg(++index)
                              .arg(tr("%1#%2均衡").arg(chId).arg((chgMd == 0x01 ? tr("放电") : tr("充电"))))
-                             .arg(CountCurAvg[idx])
-                             .arg(CheckCurSlefAvg[idx])
+                             .arg(QString::number(CountCurAvg[idx],'f',3))
+                             .arg(QString::number(CheckCurSlefAvg[idx],'f',3))
                              .arg(idxErrorFlag[idx] ? "FAIL" : "PASS");
             }
             msg_send(tr("第%1组均衡测试结束，%2,耗时%3ms<--")
@@ -2524,8 +2524,8 @@ void TestWorker::slotBALANCE_CHK() {
                 table << QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td></tr>")
                              .arg(++index)
                              .arg(tr("%1#%2均衡").arg(idx + 1).arg("充电"))
-                             .arg(CountCurAvg[idx])
-                             .arg(CheckCurSlefAvg[idx])
+                             .arg(QString::number(CountCurAvg[idx],'f',3))
+                             .arg(QString::number(CheckCurSlefAvg[idx],'f',3))
                              .arg(idxErrorFlag[idx] ? "FAIL" : "PASS");
             }
 
@@ -2708,7 +2708,7 @@ void TestWorker::slotBALANCE_CHK() {
                          .arg(++index)
                          .arg(tr("%1#%2均衡").arg(test_index + 1).arg(((1 == charge_mode) ? tr("放电") : tr("充电"))))
                          //                     .arg(test_current)
-                         .arg(CheckCurSlefAvg)
+                         .arg(QString::number(CheckCurSlefAvg,'f',3))
                          .arg(is_error ? "FAIL" : "PASS");
             cmd.clear();
             cmd.push_back(uint16_t(0x0000 | current_addr));
