@@ -4,8 +4,8 @@
 #include "myhelper.h"
 #include "version.h"
 #ifdef Q_OS_IOS
-#include <QtPlugin>
-Q_IMPORT_PLUGIN(SqliteCipherDriverPlugin)
+//#include <QtPlugin>
+//Q_IMPORT_PLUGIN(SqliteCipherDriverPlugin)
 #endif
 
 FirmwareManager::FirmwareManager() { jlink = new JLink_Driver();qDebug()<<"FirmwareManager()"; }
@@ -121,8 +121,6 @@ bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray 
 
             jlink->flashFirmware(0x8000000, data);
 
-            //jlink->target_WriteMemory_64(0x8000040, 0);//test compare
-
             jlink->target_ReadMemory_8(0x8000000, data.size(), dataRead.data(), 0);
             qDebug()<< "read back data size: "<< dataRead.size();
 
@@ -137,13 +135,24 @@ bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray 
                 }
             }
 
-
             data.clear();
             dataRead.clear();
 
-            jlink->target_ResetAndRun();
+            if(device.startsWith("STM32G03")){
+                uint32_t pr=0;
+                char buf[20];
+                jlink->target_ReadMemory_32(0x40022000,1,&pr,(uint8_t*)buf);
+                qDebug()<< "read FLASH_ACR of STM32G03 "<<"status:"<<buf<<"value:0x"<<QString::number(pr,16);
+                pr &=~(1<<16);
+                jlink->target_WriteMemory_32(0x40022000,pr);
+                qDebug()<< "write FLASH_ACR of STM32G03 "<<"value:0x"<<QString::number(pr,16);
+                pr=0;
+                jlink->target_ReadMemory_32(0x40022000,1,&pr,(uint8_t*)buf);
+                qDebug()<< "read FLASH_ACR of STM32G03 "<<"status:"<<buf<<"value:0x"<<QString::number(pr,16);
+            }
 
-            jlink->probe_Disconnect();
+            jlink->target_ResetAndRun();
+            jlink->probe_Disconnect();           
             return true;
         }
     }
