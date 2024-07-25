@@ -1,4 +1,4 @@
-/*
+﻿/*
  * DRoundProgressBar - a circular progress bar Qt widget.
  *
  * Sintegrial Technologies (c) 2015-now
@@ -202,6 +202,7 @@ void QRoundProgressBar::drawBase(QPainter &p, const QRectF &baseRect, const QRec
 }
 
 void QRoundProgressBar::drawValue(QPainter &p, const QRectF &baseRect, double value, double arcLength, const QRectF &innerRect, double innerRadius) {
+    Q_UNUSED(innerRadius);
     // nothing to draw
     if (value == m_min) return;
 
