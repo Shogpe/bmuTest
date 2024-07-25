@@ -12,9 +12,9 @@ JLink_Driver::JLink_Driver() {
         LoadFunctionPointers();
     } else {
         if (m_Library) {
-            qDebug() << ("JLink_Driver[{0}] Driver initialization failed: {1}", m_Library->errorString());
+            qDebug() << QString("JLink_Driver[{0}] Driver initialization failed: {%1}").arg(m_Library->errorString());
         } else {
-            qDebug() << ("JLink_Driver[{0}] Driver initialization failed - could not allocate QLibrary");
+            qDebug() << QString("JLink_Driver[{0}] Driver initialization failed - could not allocate QLibrary");
         }
     }
     qDebug()<<"JLink_Driver()";
@@ -29,12 +29,14 @@ JLink_Driver::~JLink_Driver() {
 }
 
 int _UnsecureDialog(const char* title, const char* message, uint32_t flags) {
+    Q_UNUSED(flags);
+    Q_UNUSED(title);
     if (myHelper::ShowMessageBoxQuesion(message) == QDialog::Accepted) {
         return 1;
     }
     return 0;
 }
-static void _LogHandler(const char* sLog) { qDebug() << "_LogHandler" << sLog; }
+//static void _LogHandler(const char* sLog) { qDebug() << "_LogHandler" << sLog; }
 static void _ErrorOutHandler(const char* sError) { myHelper::ShowMessageBoxError(sError, QObject::tr("J-Link 连接错误")); }
 bool JLink_Driver::Init(QString device, uint32_t* ids ) {
     if (!m_Library) {
@@ -82,7 +84,7 @@ bool JLink_Driver::Init(QString device, uint32_t* ids ) {
 
         uint32_t uid_addr = GetUidAddr(device);
         int rc1 = target_ReadMemory_32(uid_addr, 3, ids, (uint8_t*)buf);
-        qDebug() << rc1 << " status:" << buf << hex << ids[0] << ids[1] << ids[2];
+        qDebug() << rc1 << " status:" << buf << Qt::hex << ids[0] << ids[1] << ids[2];
         if (rc1 != 3 || uid_addr == 0) {
             myHelper::ShowMessageBoxError(QObject::tr("无法完成初始化:无法识别MCU"), QObject::tr("下载器"));
             return false;
@@ -157,7 +159,7 @@ bool JLink_Driver::Init(QString device, uint32_t* ids, uint32_t sn ) {
 
         uint32_t uid_addr = GetUidAddr(device);
         int rc1 = target_ReadMemory_32(uid_addr, 3, ids, (uint8_t*)buf);
-        qDebug() << rc1 << " status:" << buf << hex << ids[0] << ids[1] << ids[2];
+        qDebug() << rc1 << " status:" << buf << Qt::hex << ids[0] << ids[1] << ids[2];
         if (rc1 != 3 || uid_addr == 0) {
             return false;
         }
@@ -241,12 +243,12 @@ void JLink_Driver::test() {
                 qDebug() << ErrorCodeToString(rc) << buf;
             }
             uint32_t cpuId = target_Get_CPU_ID();
-            qDebug() << hex << cpuId;
+            qDebug() << Qt::hex << cpuId;
             JLink_Types::DeviceCore core = target_GetDeviceCore();
             qDebug() << DeviceCoreToString(core);
             uint32_t uid[3] = {0};
             int rc1 = target_ReadMemory_32(uid_addr, 3, uid, (uint8_t*)buf);
-            qDebug() << rc1 << " status:" << buf << hex << uid[0] << uid[1] << uid[2];
+            qDebug() << rc1 << " status:" << buf << Qt::hex << uid[0] << uid[1] << uid[2];
 
             // 烧写
             QString fileName = QFileDialog::getOpenFileName(nullptr, QObject::tr("Read "), "", "(*.bin)");
