@@ -172,6 +172,9 @@ void JLink_Driver::LoadFunctionPointers() {
     target_Trace_Control = RESOLVE_FUNC(target_Trace_Control, "JLINKARM_TRACE_Control");
     target_Trace_Read = RESOLVE_FUNC(target_Trace_Read, "JLINKARM_TRACE_Read");
     probe_SetFlashProgProgressCallback = RESOLVE_FUNC(probe_SetFlashProgProgressCallback, "JLINK_SetFlashProgProgressCallback");
+    target_DEVICE_GetInfo = RESOLVE_FUNC(target_DEVICE_GetInfo, "JLINKARM_DEVICE_GetInfo");
+    target_DEVICE_GetIndex = RESOLVE_FUNC(target_DEVICE_GetIndex, "JLINKARM_DEVICE_GetIndex");
+    target_GetSelDevice = RESOLVE_FUNC(target_GetSelDevice, "JLINKARM_GetSelDevice");
 
     io_reset_tck = RESOLVE_FUNC(io_reset_tck, "JLINKARM_ClrTCK");
     io_reset_tms = RESOLVE_FUNC(io_reset_tck, "JLINKARM_ClrTMS");
