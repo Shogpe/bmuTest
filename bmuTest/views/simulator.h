@@ -17,7 +17,7 @@ typedef enum{
     BatSim_Err_ResBox_Res_Set_Error = 0x42,
     BatSim_Err_ResBox_OutPut_Error = 0x43,
     BatSim_Err_VBat_Closs_Error    = 0xf0,
-
+    BatSim_Err_VBat_load_Error     = 0xf1
 }BatSim_Err;
 
 
@@ -30,6 +30,7 @@ public:
     BatSim_Err DeInitBatSim();
 
     bool batBoxRunStat = false;
+    bool loadDllOkFlag = false;
     int errCode;
     int comNum;
     int batNum;
@@ -79,20 +80,20 @@ public:  // library functions
 #else
     bool (*InitDeviceDll)(int &nErrorCode) = nullptr;
     bool (*InitDeviceDll2)(char *szRegisterCode, int &nErrorCode) = nullptr;
-    bool (*Init232Com)(int nCom);
-    void (*Release232Com)();
+    bool (*Init232Com)(int nCom)= nullptr;
+    void (*Release232Com)()= nullptr;
 
-    bool (*BatBoxConnect)(int nBoxID);
-    bool (*BatBoxSetVolt)(int nBoxID, int nVolt);
-    bool (*BatBoxSetVoltAndCurr)(int nBoxID, int nVolt, int nCurrent);
-    bool (*BatBoxGetVoltAndCurr)(int nBoxID, float &fVolt, float &fCurrent);
-    bool (*BatBoxOpen)(int nBoxID);
-    bool (*BatBoxClose)(int nBoxID);
-    bool (*BatBoxSetCurrLevel)(int nBoxID, int nLevel);
+    bool (*BatBoxConnect)(int nBoxID)= nullptr;
+    bool (*BatBoxSetVolt)(int nBoxID, int nVolt)= nullptr;
+    bool (*BatBoxSetVoltAndCurr)(int nBoxID, int nVolt, int nCurrent)= nullptr;
+    bool (*BatBoxGetVoltAndCurr)(int nBoxID, float &fVolt, float &fCurrent)= nullptr;
+    bool (*BatBoxOpen)(int nBoxID)= nullptr;
+    bool (*BatBoxClose)(int nBoxID) = nullptr;
+    bool (*BatBoxSetCurrLevel)(int nBoxID, int nLevel)= nullptr;
 
-    bool (*ResBoxConnect)(int nMinResBoxId, int nMaxResBoxId);
-    bool (*ResBoxSetRes)(int nResValue);
-    bool (*ResBoxSetOutput)(bool bOutputState);
+    bool (*ResBoxConnect)(int nMinResBoxId, int nMaxResBoxId)= nullptr;
+    bool (*ResBoxSetRes)(int nResValue)= nullptr;
+    bool (*ResBoxSetOutput)(bool bOutputState)= nullptr;
 #endif
 
 };

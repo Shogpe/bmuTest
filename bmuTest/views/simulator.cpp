@@ -64,9 +64,11 @@ Bat_Simulator::Bat_Simulator() {
     if (simulator_lib && simulator_lib->isLoaded()) {
         qDebug() << ("battery simulator functions loading");
         LoadFunctionPointers();
+        loadDllOkFlag = true;
     } else {
+        loadDllOkFlag = false;
         if (simulator_lib) {
-            qDebug() << ("Bat_Simulator[{0}] Driver initialization failed: {1}", simulator_lib->errorString());
+            qDebug() << QString("Bat_Simulator[{0}] Driver initialization failed: {%1}").arg(simulator_lib->errorString());
         } else {
             qDebug() << ("Bat_Simulator[{0}] Driver initialization failed - could not allocate QLibrary");
         }
@@ -74,7 +76,9 @@ Bat_Simulator::Bat_Simulator() {
 }
 
 Bat_Simulator::~Bat_Simulator() {
-    Release232Com();
+    if(Release232Com != nullptr){
+        Release232Com();
+    }
     if (simulator_lib) {
         simulator_lib->unload();
         delete simulator_lib;
@@ -82,7 +86,8 @@ Bat_Simulator::~Bat_Simulator() {
 }
 
 BatSim_Err Bat_Simulator::InitBatSim(){
-    int nErrorCode;
+    if(loadDllOkFlag ==false)return BatSim_Err_VBat_load_Error;
+    //int nErrorCode;
     int comFlag = false;
     double delayTimeCache;
 
@@ -229,6 +234,10 @@ BatSim_Err Bat_Simulator::InitBatSim(){
 
 
 BatSim_Err Bat_Simulator::DeInitBatSim(){
-    Release232Com();
+    if(loadDllOkFlag ==false)return BatSim_Err_VBat_load_Error;
+
+    if(Release232Com != nullptr){
+        Release232Com();
+    }
     return BatSim_Err_OK;
 }
