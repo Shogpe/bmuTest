@@ -353,6 +353,7 @@ void frmSettings::on_pB_FindBinDir2_clicked()
 
 void frmSettings::on_chkBatSimEn_stateChanged(int arg1)
 {
+    Q_UNUSED(arg1);
     if(ui->chkBatSimEn->checkState() == Qt::Checked)
     {
         ui->grpBatSim->setEnabled(true);
@@ -436,6 +437,7 @@ void frmSettings::on_bmuHwVer_currentTextChanged(const QString &arg1)
 
 void frmSettings::on_chkFlash_stateChanged(int arg1)
 {
+    Q_UNUSED(arg1);
     if(ui->chkFlash->checkState() == Qt::Checked){
         ui->chkFlashx2->setEnabled(true);
     }else{
@@ -447,6 +449,7 @@ void frmSettings::on_chkFlash_stateChanged(int arg1)
 
 void frmSettings::on_chkFlashx2_stateChanged(int arg1)
 {
+    Q_UNUSED(arg1);
     if(ui->chkFlashx2->checkState() == Qt::Checked){
         if(!ui->bmuHwVer->currentText().startsWith("BMU-KB52SA")){
             ui->chkFlashx2->setCheckState(Qt::Unchecked);
