@@ -385,20 +385,27 @@ int TestWorker::connect_bat_sim(){
 }
 
 int TestWorker::close_bat_sim(){
-    batSim->batBoxRunStat = false;
-    for(int idx = 1; idx <= batSim->batNum; idx++){
-        if(!batSim->BatBoxClose(idx)){
-            return BatSim_Err_VBat_Closs_Error;
+    int res = 0;
+    if(batSim && batSim->BatBoxClose != nullptr){
+        batSim->batBoxRunStat = false;
+        for(int idx = 1; idx <= batSim->batNum; idx++){
+            if(!batSim->BatBoxClose(idx)){
+                res = BatSim_Err_VBat_Closs_Error;
+                break;
+            }
         }
     }
+    return res;
 }
 
 int TestWorker::disconnect_bat_sim(){
-    batSim->batBoxRunStat = false;
-    if(batSim->DeInitBatSim() == BatSim_Err_OK){
-        msg_send(tr("模拟电池关闭成功。"),0);
-    }else{
-        msg_send(tr("模拟电池关闭失败，请检查线路。"),1);
+    if(batSim){
+        batSim->batBoxRunStat = false;
+        if(batSim->DeInitBatSim() == BatSim_Err_OK){
+            msg_send(tr("模拟电池关闭成功。"),0);
+        }else{
+            msg_send(tr("模拟电池关闭失败，请检查线路。"),1);
+        }
     }
     return 0;
 }
@@ -976,7 +983,7 @@ bool TestWorker::BatBoxGetVoltAndCurrAndDelay(int nBoxID, float &fVolt, float &f
     bool res = false;
     fVolt = 0;
     fCurrent = 0;
-    int stdv = (int)(stdVol*1000);
+    //int stdv = (int)(stdVol*1000);
     QThread::msleep(50);
     if(batSim->BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent) == false){
         batSim->BatBoxClose(nBoxID);
@@ -1205,7 +1212,7 @@ bool TestWorker::ReadALL(uint8_t addr, uint16_t type, BMU_DATA_T& data) {
 bool TestWorker::parseData(can_message_t& msg, BMU_DATA_T& data) {
     // 解压包
     Packet_Typedef CanPacket;
-    uint8_t BmuOffsetAddr;  // BMU偏移地址
+    //uint8_t BmuOffsetAddr;  // BMU偏移地址
     do {
         if (true == dv_BMSProtocol.packet_unpack(&msg, &CanPacket)) {
             if (CanPacket.id.ProtoNo != BMSP_PROTNO) continue;  // 非BMU数据下一循环
@@ -1219,7 +1226,7 @@ bool TestWorker::parseData(can_message_t& msg, BMU_DATA_T& data) {
             //  SYS_MAX_CANxBmuNum为CAN2数据
             // 单CAN
             if (CanPacket.id.SrcAddr >= SYS_MAX_BmuNum) continue;
-            BmuOffsetAddr = CanPacket.id.SrcAddr;
+            //BmuOffsetAddr = CanPacket.id.SrcAddr;
 
             BMU_DATA_T* pBmuData = &data;
             uint16_t value_type = CanPacket.u16ValueType;
@@ -1597,10 +1604,6 @@ void TestWorker::doFlashx2(){
             is_error = 1;
             msg_send(tr("烧录文件不存在!!!"), is_error);
         }
-    }
-
-    if(is_error == 0){
-        myHelper::ShowMessageBoxInfo(tr("请重新上下电"));
     }
 }
 
@@ -2142,7 +2145,7 @@ void TestWorker::slotBALANCE_CHK() {
         }
 
         double test_current[4] = {0};
-        double test_volt[4] = {0};
+        //double test_volt[4] = {0};
         QList<double> CountCurList[4];
         QList<double> CheckSelfCurList[4];
 
@@ -2157,7 +2160,7 @@ void TestWorker::slotBALANCE_CHK() {
 
         int idxErrorFlag[4];
         uint16_t FilterNum = 10;
-        int tmpIdxCnt[4];
+        //int tmpIdxCnt[4];
         bmu52BalIdx_T idX_t;
         bmu52Baldrc_T drX_t;
 

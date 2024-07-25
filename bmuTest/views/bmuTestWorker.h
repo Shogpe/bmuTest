@@ -129,11 +129,11 @@ class TestWorker : public QObject {
     void setSN(QString serial_no) { this->sn = serial_no; }
 
     QList<QByteArray>* balCmdList;
-    Bat_Simulator *batSim;
+    Bat_Simulator *batSim = nullptr;
 
    private:
     QMutex m_mutex;
-    ECanClass *m_can;
+    ECanClass *m_can=nullptr;
     int state;   // 状态机
     int isStop;  // 退出测试状态
     int is_error;
