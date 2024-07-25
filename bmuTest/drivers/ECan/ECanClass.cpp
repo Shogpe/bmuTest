@@ -257,6 +257,7 @@ TPCANStatus ECanClass::canSetBaudRate(CAN_BAUDRATE baud_rate) {
  */
 TPCANStatus ECanClass::canSetMode(int mode) {
     switch (mode) {
+        case 0:;
         default:
             config.Mode = mode;
             break;
