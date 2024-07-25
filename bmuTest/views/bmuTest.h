@@ -34,10 +34,10 @@ class bmuTest : public QWidget {
     };
     Ui::bmuTest *ui;
     QMutex mMutex;
-    TestWorker *m_worker;
+    TestWorker *m_worker=nullptr;
     frmSaveLog savelog;
-    QThread *m_thread;
-    QTimer *timer;
+    QThread *m_thread=nullptr;
+    QTimer *timer=nullptr;
     bomaDialog *m_dlg_boma;
     QStandardItemModel *m_treeModel;
     QStringList headerList;

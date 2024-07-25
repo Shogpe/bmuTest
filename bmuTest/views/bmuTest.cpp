@@ -117,6 +117,15 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
     ui->treeView->expandAll();
 }
 
+bmuTest::~bmuTest() {
+
+    if (timer->isActive()) timer->stop();
+    m_thread->quit();
+    m_thread->wait();
+
+    delete ui;
+}
+
 void bmuTest::treeItemChanged(QStandardItem* item) {
     if (item == nullptr) return;
     if (item->isCheckable()) {
@@ -205,13 +214,7 @@ Qt::CheckState bmuTest::findTreeItemState(QString name) {
     }
     return Qt::Unchecked;
 }
-bmuTest::~bmuTest() {
-    if (timer) timer->stop();
-    m_thread->quit();
-    m_thread->wait();
-    m_worker->~TestWorker();
-    delete ui;
-}
+
 void bmuTest::btn_clicked() {
     QPushButton* btn = (QPushButton*)sender();
     qDebug() << btn->objectName();
