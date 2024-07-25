@@ -148,6 +148,7 @@ void balSettingDialog::on_save_clicked()
 
 void balSettingDialog::on_tableWidget_customContextMenuRequested(const QPoint &pos)
 {
+    Q_UNUSED(pos);
     QMenu *menu = new QMenu;
     QAction *insertRowU = menu->addAction(tr("在上方插入一行新命令"));
     QAction *insertRowD = menu->addAction(tr("在下方插入一行新命令"));
