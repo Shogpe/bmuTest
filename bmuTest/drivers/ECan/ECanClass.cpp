@@ -18,8 +18,9 @@ ECanClass::ECanClass() {
 
 ECanClass::~ECanClass() {
     // Unloads the API
-    //
+    qDebug()<<"~ECanClass entry";
     UnloadAPI();
+    qDebug()<<"~ECanClass leave";
 }
 
 void ECanClass::LoadAPI() {

@@ -118,12 +118,13 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
 }
 
 bmuTest::~bmuTest() {
-
+    qDebug()<<"~bmuTest entry";
     if (timer->isActive()) timer->stop();
     m_thread->quit();
     m_thread->wait();
 
     delete ui;
+    qDebug()<<"~bmuTest leave";
 }
 
 void bmuTest::treeItemChanged(QStandardItem* item) {

@@ -28,13 +28,13 @@ TestWorker::TestWorker(QObject* parent) {
     batSimRequire = false;
 }
 TestWorker::~TestWorker() {
+    qDebug()<<"~TestWorker entry";
     if (m_can) delete m_can;
     m_can = nullptr;
-
     disconnect_bat_sim();
     if (batSim) delete batSim;
     batSim = nullptr;
-
+    qDebug()<<"~TestWorker leave";
 }
 static uint32_t gen_id(uint32_t proto_no = 0x60, uint8_t saddr = 0xF0, uint8_t daddr = 0, uint8_t err_type = 0x0, bool cnt = 0x0, bool ptp = 0x1) {
     daddr = ptp == 0 ? 0xFF : daddr;
