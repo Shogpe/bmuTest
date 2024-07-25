@@ -225,6 +225,9 @@ class JLink_Driver {
     JLink_Types::ErrorCode (*target_Trace_Control)(JLink_Types::TraceCommand Cmd, uint32_t* p) = nullptr;
     JLink_Types::ErrorCode (*target_Trace_Read)(JLink_Types::TraceData* pData, uint32_t Off, uint32_t* pNumItems) = nullptr;
     void (*probe_SetFlashProgProgressCallback)(JLink_Types::FlashProgressCallback pfOnFlashProgess) = nullptr;
+    int (*target_DEVICE_GetInfo)(int DeviceIndex, JLink_Types::DeviceInfo* pDeviceInfo) = nullptr;
+    int (*target_DEVICE_GetIndex)(const char* sDeviceName) = nullptr;
+    int (*target_GetSelDevice)(void) = nullptr;
 
     void (*io_reset_tck)(void) = nullptr;
     void (*io_reset_tms)(void) = nullptr;
