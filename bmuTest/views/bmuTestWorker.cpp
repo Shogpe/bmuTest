@@ -750,6 +750,28 @@ void TestWorker::slotAIcheck() {
 
             add_report(tr("%1#极柱").arg(i + 1),TEMP_STR(bmu2_data.Tpole[i]),TEMP_STR(bmu2_data.Tpole[i]),TEMP_STR(diff),is_error);
         }
+
+        for(int idx = 0; idx < current_vol_num; idx++){
+
+            float volt,curr;
+            QThread::msleep(50);
+            batSim->BatBoxSetVolt(idx+1,int(stdVolt*1000));
+
+            int retryCnt = 5;
+            while(retryCnt-->0){
+                batSim->GetVoltCurrent(idx,volt,curr,stdVolt);
+                if(fabs(stdVolt-double(volt))<=0.002){
+                    break;
+                }
+            }
+            if(retryCnt <= 0){
+                is_error = 1;
+                msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(stdVolt).arg(volt),is_error);
+                emit done(T_AI_CHK, is_error);
+                return;
+            }
+        }
+
         // 输出
         emit done(T_AI_CHK, is_error);
     }else{
