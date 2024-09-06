@@ -1,4 +1,4 @@
-#include "bmuTestWorker.h"
+﻿#include "bmuTestWorker.h"
 #include <qthread.h>
 #include <QDebug>
 #include <QMenu>
@@ -261,7 +261,7 @@ void TestWorker::Pro2_io_test_ctrl(uint8_t addr,bool mode, bool ptp) {
 
 bool TestWorker::Pro0_cell_volt_calibration(uint8_t addr, double tarVolt) {
 
-    if(cfg.test.batSimEn&&batSimRequire)
+    if(!(cfg.test.batSimEn&&batSimRequire))
     {
         return true;//非电池模拟器，跳过校准
     }
@@ -298,14 +298,10 @@ bool TestWorker::Pro0_cell_volt_calibration(uint8_t addr, double tarVolt) {
 
 bool TestWorker::Pro1_cell_volt_calibration(uint8_t addr, double tarVolt) {
 
-    if(cfg.test.batSimEn&&batSimRequire)
+    if(!(cfg.test.batSimEn&&batSimRequire))
     {
         return true;//非电池模拟器，跳过校准
     }
-    // for(int i = 0; i < batSim->batNum; i++)
-    // {
-    //     batSim->SetVoltCurrent(i,batSim->currSet,int(tarVolt*1000));
-    // }
 
     union
     {
@@ -344,9 +340,7 @@ bool TestWorker::Pro1_cell_volt_calibration(uint8_t addr, double tarVolt) {
         //电池配置失败
         return false;
     }else{
-
-
-                //电池配置成功
+        //电池配置成功
         m_mutex.lock();
         m_can->Write(msg);//no replay
         m_mutex.unlock();
