@@ -6,28 +6,9 @@
 #include "frmsettings.h"
 #include <qmessagebox.h>
 #include "DeviceOperateAPI.h"
+#include "qthread.h"
 
 void Bat_Simulator::LoadFunctionPointers() {
-#if USE_SIM_STATIC_LIB
-//    InitDeviceDll = InitDeviceDll;
-//    InitDeviceDll2 = InitDeviceDll2;
-    Init232Com = &InitCom;
-    Release232Com = &ReleaseCom;
-
-    //电池箱
-    BatBoxConnect = &ConnectToVirtualBatteryBox;
-    BatBoxSetVolt = &SetVirtualBatteryVoltage;
-    BatBoxSetVoltAndCurr = &SetVirtualBatteryVoltageAndCurrent;
-    BatBoxGetVoltAndCurr = &GetVirtualBatteryVoltAndCurrent;
-    BatBoxClose = &CloseVirtualBattery;
-    BatBoxSetCurrLevel = &SetVirtualBatteryCurrentLevel;
-
-
-    //电阻箱
-    ResBoxConnect = &ConnectProgramResBox;
-    ResBoxSetRes  = &SetAllProgramResBoxResistance;
-    ResBoxSetOutput = &SetAllProgramResBoxOutputState;
-#else
     InitDeviceDll = RESOLVE_FUNC(InitDeviceDll, "InitDeviceDll");
     InitDeviceDll2 = RESOLVE_FUNC(InitDeviceDll2, "InitDeviceDll2");
     Init232Com = RESOLVE_FUNC(Init232Com, "InitCom");
@@ -46,7 +27,7 @@ void Bat_Simulator::LoadFunctionPointers() {
     ResBoxConnect = RESOLVE_FUNC(ResBoxConnect, "ConnectProgramResBox");
     ResBoxSetRes  = RESOLVE_FUNC(ResBoxSetRes, "SetAllProgramResBoxResistance");
     ResBoxSetOutput = RESOLVE_FUNC(ResBoxSetOutput, "SetAllProgramResBoxOutputState");
-#endif
+
 }
 
 Bat_Simulator::Bat_Simulator() {
@@ -95,39 +76,6 @@ BatSim_Err Bat_Simulator::InitBatSim(){
     tms.start();
     timeCache[0] =tms.elapsed();
 
-#if REGISTRATION_REQUIRED
-    //打开license
-    for(int i = 0; i < 50; i++){
-        szRegisterCode[i] = 0;
-    }
-    QFile lf(lfPath);
-    QByteArray arry;
-    if(lf.open(QIODevice::ReadOnly | QIODevice::Text))
-    {
-        arry = lf.readAll();
-        qDebug()<<"电池模拟器许可："<<arry;
-    }else{
-        return BatSim_Err_License_Not_Found;
-    }
-
-    if(!arry.isEmpty()){
-        memcpy(szRegisterCode, arry.data(), arry.length());
-    }else{
-        return BatSim_Err_License_Not_Found;
-    }
-
-    //获取注册码
-    if(szRegisterCode[0] == 0){
-        return BatSim_Err_License_CanNot_Open;
-    }
-
-    //注册模拟电池库
-    if(!this->InitDeviceDll2(szRegisterCode,nErrorCode)){
-        qDebug()<<"注册失败，error："<<nErrorCode;
-        return BatSim_Err(nErrorCode);
-    }
-
-#endif
     timeCache[1] =(double)tms.elapsed();
 
     //连接到com
@@ -148,7 +96,7 @@ BatSim_Err Bat_Simulator::InitBatSim(){
     timeCache[2] =(double)tms.elapsed();
 
     //连接到电池
-    for(int idx = 1; idx <= batNum; idx++){
+    for(int idx = batId1; idx <= batId2; idx++){
         if(!BatBoxConnect(idx)){
             return BatSim_Err_VBat_Cannot_Connect;
         }
@@ -159,7 +107,7 @@ BatSim_Err Bat_Simulator::InitBatSim(){
     while(tms.elapsed()-delayTimeCache<1000);
 
     //配置电池初始电压
-    for(int idx = 1; idx <= batNum; idx++){
+    for(int idx = batId1; idx <= batId2; idx++){
 
         if(!BatBoxSetVoltAndCurr(idx,voltSet,currSet)){
             return BatSim_Err_VBat_Volt_Set_Error;
@@ -177,7 +125,7 @@ BatSim_Err Bat_Simulator::InitBatSim(){
     delayTimeCache = (double)tms.elapsed();
     while(tms.elapsed()-delayTimeCache<2000);
     //回读检测电池电压
-    for(int idx = 1; idx <= batNum; idx++){
+    for(int idx = batId1; idx <= batId2; idx++){
         float volt,curr;
         if(!BatBoxGetVoltAndCurr(idx,volt,curr)){
             return BatSim_Err_VBat_Volt_Set_Error;
@@ -194,7 +142,7 @@ BatSim_Err Bat_Simulator::InitBatSim(){
 
     //连接到电阻
     if(bsResChk){
-        if((resId2==0)||(resId1>=resId2)||(!ResBoxConnect(resId1,resId2))){
+        if(!ResBoxConnect(resId1,resId2)){
             resConnectedFlag = false;
             return BatSim_Err_ResBox_Cannot_Connect;
         }else{
@@ -240,4 +188,60 @@ BatSim_Err Bat_Simulator::DeInitBatSim(){
         Release232Com();
     }
     return BatSim_Err_OK;
+}
+
+//--------------------------------封装方法-----------------------------
+bool Bat_Simulator::GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent,double stdVol)
+{
+    bool res = false;
+    fVolt = 0;
+    fCurrent = 0;
+
+    if(nBoxID + batId1 > batId2)
+    {
+        return false;
+    }
+    else
+    {
+        nBoxID = nBoxID + batId1;
+    }
+    QThread::msleep(50);
+    if(BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent) == false){
+        BatBoxClose(nBoxID);
+        BatBoxOpen(nBoxID);
+        BatBoxConnect(nBoxID);
+        BatBoxSetVoltAndCurr(nBoxID,stdVol,3000);
+        QThread::msleep(100);
+        res = BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent);
+    }else{
+        res = true;
+    }
+    return res;
+}
+
+bool Bat_Simulator::GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent)
+{
+    if(nBoxID + batId1 > batId2)
+    {
+        return false;
+    }
+    else
+    {
+        nBoxID = nBoxID + batId1;
+    }
+    QThread::msleep(20);
+    return BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent);
+}
+
+bool Bat_Simulator::SetVoltCurrent(int nBoxID, int nVolt, int nCurrent)
+{
+    if(nBoxID + batId1 > batId2)
+    {
+        return false;
+    }
+    else
+    {
+        nBoxID = nBoxID + batId1;
+    }
+    return BatBoxSetVoltAndCurr(nBoxID, nVolt, nCurrent);
 }

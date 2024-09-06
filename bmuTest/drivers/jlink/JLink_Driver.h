@@ -234,6 +234,7 @@ class JLink_Driver {
     void (*io_set_tck)(void) = nullptr;
     void (*io_set_tms)(void) = nullptr;
 
+    QString errorInfor;
 
     void test();
     void disableDialog();

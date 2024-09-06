@@ -3,7 +3,6 @@
 #include <QMenu>
 #include <QMetaType>
 #include <QSettings>
-#include "can_protocol.h"
 #include "frmsettings.h"
 #include "maskwidget.h"
 #include "myhelper.h"
@@ -21,7 +20,8 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
     connect(ui->btnStart, &QPushButton::clicked, this, &bmuTest::btn_clicked);
     connect(ui->btnSetting, &QPushButton::clicked, this, &bmuTest::btn_clicked);
     connect(ui->btnReadCPUID, &QPushButton::clicked, this, &bmuTest::btn_clicked);
-    Init_dv_BMSProtocol();
+    connect(ui->btnFlashOnly, &QPushButton::clicked, this, &bmuTest::btn_clicked);
+
     m_thread = new QThread();
     m_worker = new TestWorker();
     timer = new QTimer();
@@ -76,9 +76,7 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
         //        MaskWidget::Instance()->setDialogNames(QStringList() << "bomaDialog");
     });
     ui->cbAutoStart->setChecked(QSettings("config.ini", QSettings::IniFormat).value("test/auto", false).toBool());
-    ui->cbFlash->setChecked(QSettings("config.ini", QSettings::IniFormat).value("test/Flash", true).toBool());
     connect(ui->cbAutoStart, &QCheckBox::stateChanged, this, &bmuTest::cb_stateChanged);
-    connect(ui->cbFlash, &QCheckBox::stateChanged, this, &bmuTest::cb_stateChanged);
 
     //树形测试
     ui->treeView->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -118,6 +116,9 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
 }
 
 bmuTest::~bmuTest() {
+    QString c = "taskkill /im " + QString("bmuTest.exe") + " /f";
+    int pInt = QProcess::execute(c);
+
     qDebug()<<"~bmuTest entry";
     if (timer->isActive()) timer->stop();
     m_thread->quit();
@@ -217,6 +218,13 @@ Qt::CheckState bmuTest::findTreeItemState(QString name) {
 }
 
 void bmuTest::btn_clicked() {
+    if(FirmwareManager::instance().isJLinkOnRunning())
+    {
+        m_worker->msg_send(tr("---------------------------------"),MSG_ERR);
+        m_worker->msg_send(tr("Jlink 正在被占用，请暂时不要做其他操作"),MSG_ERR);
+        m_worker->msg_send(tr("! ! ! ! ! ! ! ! ! ! ! ! ! ! ! ! !"),MSG_ERR);
+        return;
+    }
     QPushButton* btn = (QPushButton*)sender();
     qDebug() << btn->objectName();
     timer->stop();
@@ -257,10 +265,12 @@ void bmuTest::btn_clicked() {
         frmSettings* set = new frmSettings();
         set->exec();
         set->deleteLater();
+    } else if(btn->objectName() == "btnFlashOnly"){
+      emit doFlashOnly();
     } else if (btn->objectName() == "btnReadCPUID") {
         QString hdw = QSettings("config.ini", QSettings::IniFormat).value("test/bmuHwVer", "BMU3.0").toString();
         bool flashx2 = QSettings("config.ini", QSettings::IniFormat).value("test/flashx2", false).toBool();
-        if(hdw.startsWith("BMU-KB52SA")&&flashx2){
+        if(hdw.startsWith("BMU-KB52SA(液冷)")&&flashx2){
             //读两个
             QString device = QSettings("config.ini", QSettings::IniFormat).value("test/type", "GD32F303VC").toString();
             QString device2 = QSettings("config.ini", QSettings::IniFormat).value("test/type2", "STM32G030F6").toString();
@@ -424,59 +434,7 @@ void bmuTest::timerUpdate() {}
 
 void bmuTest::uiUpdate() {
     this->update();
-    //    BMU_DATA_T* pBmuData = &bmu_data;
-    //    ui->Udc->setValue(pBmuData->Udc);
-    //    QList<QDoubleSpinBox*> UList;
-    //    UList << ui->Ucell_1 << ui->Ucell_2 << ui->Ucell_3 << ui->Ucell_4 << ui->Ucell_5 << ui->Ucell_6 << ui->Ucell_7 << ui->Ucell_8 << ui->Ucell_9 <<
-    //    ui->Ucell_10
-    //          << ui->Ucell_11 << ui->Ucell_12 << ui->Ucell_13 << ui->Ucell_14 << ui->Ucell_15 << ui->Ucell_16;
-    //    for (int i = 0; i < UList.size(); i++) {
-    //        UList.at(i)->setValue(pBmuData->Ucell[i]);
-    //        QString prefix = "";
-    //        if ((pBmuData->Ubreak >> i) & 0x01) {
-    //            prefix = "(断线)";
-    //        } else if ((pBmuData->BalanceStatus >> i) & 0x01) {
-    //            prefix = "(均衡)";
-    //        }
-    //        UList.at(i)->setPrefix(QString("电压%1%2: ").arg(i + 1).arg(prefix));
-    //    }
-    //    QList<QDoubleSpinBox*> TList;
-    //    TList << ui->Tcell_1 << ui->Tcell_2 << ui->Tcell_3 << ui->Tcell_4 << ui->Tcell_5 << ui->Tcell_6 << ui->Tcell_7 << ui->Tcell_8;
-    //    for (int i = 0; i < TList.size(); i++) {
-    //        TList.at(i)->setValue(pBmuData->Tcell[i]);
-    //        TList.at(i)->setPrefix(QString("温度%1: ").arg(i + 1));
-    //    }
-    //    ui->Tpole_1->setValue(pBmuData->Tpole[0]);
-    //    ui->Tpole_2->setValue(pBmuData->Tpole[1]);
-    //    ui->Trise->setValue(pBmuData->Trise);
-    //    ui->Trise->setPrefix(QString("最大温升(%1): ").arg(pBmuData->TriseID));
-    //    ui->BalSet->setText(GetBalanceValue((pBmuData->BalanceMode << 8) | pBmuData->BalanceIset));
-    //    ui->BalU24->setText(QString("均衡电压: %1 V").arg(pBmuData->Balance24));
-    //    ui->BalNchg->setValue(pBmuData->BalanceNchg);
-    //    ui->BalNdischg->setValue(pBmuData->BalanceNdischg);
-    //    ui->BalIa->setText(QString("均衡电流: %1 A").arg(pBmuData->BalanceIa));
-    //    ui->BalErr->setText("均衡故障: " + GetBalanceStatus(pBmuData->BalanceErr));
 
-    //    QList<QDoubleSpinBox*> EchgList;
-    //    EchgList << ui->Echg_1 << ui->Echg_2 << ui->Echg_3 << ui->Echg_4 << ui->Echg_5 << ui->Echg_6 << ui->Echg_7 << ui->Echg_8 << ui->Echg_9 <<
-    //    ui->Echg_10
-    //             << ui->Echg_11 << ui->Echg_12 << ui->Echg_13 << ui->Echg_14 << ui->Echg_15 << ui->Echg_16;
-    //    for (int i = 0; i < EchgList.size(); i++) {
-    //        EchgList.at(i)->setValue(pBmuData->Echg[i]);
-    //        EchgList.at(i)->setPrefix(QString("电池%1: ").arg(i + 1));
-    //    }
-    //    QList<QDoubleSpinBox*> EdischgList;
-    //    EdischgList << ui->Edischg_1 << ui->Edischg_2 << ui->Edischg_3 << ui->Edischg_4 << ui->Edischg_5 << ui->Edischg_6 << ui->Edischg_7 <<
-    //    ui->Edischg_8
-    //                << ui->Edischg_9 << ui->Edischg_10 << ui->Edischg_11 << ui->Edischg_12 << ui->Edischg_13 << ui->Edischg_14 << ui->Edischg_15 <<
-    //                ui->Edischg_16;
-    //    for (int i = 0; i < EdischgList.size(); i++) {
-    //        EdischgList.at(i)->setValue(pBmuData->Edischg[i]);
-    //        EdischgList.at(i)->setPrefix(QString("电池%1: ").arg(i + 1));
-    //    }
-
-    //    ui->hardVer->setText(QString("硬件：A%1").arg(pBmuData->HardVer));
-    //    ui->softVer->setText(QString("软件：%1").arg(myHelper::IntegerToHexString(pBmuData->SoftVer)));
 }
 
 void bmuTest::pushButton_clicked() {}
@@ -485,8 +443,6 @@ void bmuTest::cb_stateChanged(int arg) {
     QComboBox* cb = (QComboBox*)sender();
     if (cb->objectName() == "cbAutoStart") {
         QSettings("config.ini", QSettings::IniFormat).setValue("test/auto", arg);
-    } else if (cb->objectName() == "cbFlash") {
-        QSettings("config.ini", QSettings::IniFormat).setValue("test/Flash", arg);
     }
 }
 
@@ -496,10 +452,6 @@ void bmuTest::on_pb_debug_clicked()
 }
 
 
-void bmuTest::on_btnFlashOnly_clicked()
-{
-    emit doFlashOnly();
-}
 
 
 

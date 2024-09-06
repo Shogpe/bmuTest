@@ -40,13 +40,15 @@ int _UnsecureDialog(const char* title, const char* message, uint32_t flags) {
 static void _ErrorOutHandler(const char* sError) { myHelper::ShowMessageBoxError(sError, QObject::tr("J-Link 连接错误")); }
 bool JLink_Driver::Init(QString device, uint32_t* ids ) {
     if (!m_Library) {
-        myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化：内存错误！"));
+        //myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化：内存错误！"));
+        errorInfor = QObject::tr("下载器无法初始化：内存错误！");
         return false;
     }
     if (!m_Library->isLoaded()) {
         m_Library->load();
         if (!m_Library->isLoaded()) {
-            myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化:") + m_Library->errorString());
+            //myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化:") + m_Library->errorString());
+            errorInfor = QObject::tr("下载器无法初始化:") + m_Library->errorString();
             return false;
         }
     }
@@ -72,12 +74,14 @@ bool JLink_Driver::Init(QString device, uint32_t* ids ) {
         rc = target_SelectInterface(JLink_Types::TargetInterface::SWD);
         if (rc != JLink_Types::ErrorCode::OK) {
             qDebug() << ErrorCodeToString(rc);
-            myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化(SWD):") + ErrorCodeToString(rc));
+            //myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化(SWD):") + ErrorCodeToString(rc));
+            errorInfor = QObject::tr("下载器无法初始化(SWD):") + ErrorCodeToString(rc);
         }
         rc = probe_ExecuteCommand((const char*)QString("device ").append(device).toLatin1(), buf, sizeof(buf));
         if (rc != JLink_Types::ErrorCode::OK) {
             qDebug() << ErrorCodeToString(rc) << buf;
-            myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化:") + ErrorCodeToString(rc));
+            //myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化:") + ErrorCodeToString(rc));
+            errorInfor = QObject::tr("下载器无法初始化:") + ErrorCodeToString(rc);
             return false;
         }
         qDebug() << device;
@@ -86,7 +90,8 @@ bool JLink_Driver::Init(QString device, uint32_t* ids ) {
         int rc1 = target_ReadMemory_32(uid_addr, 3, ids, (uint8_t*)buf);
         qDebug() << rc1 << " status:" << buf << Qt::hex << ids[0] << ids[1] << ids[2];
         if (rc1 != 3 || uid_addr == 0) {
-            myHelper::ShowMessageBoxError(QObject::tr("无法完成初始化:无法识别MCU"), QObject::tr("下载器"));
+            //myHelper::ShowMessageBoxError(QObject::tr("无法完成初始化:无法识别MCU"), QObject::tr("下载器"));
+            errorInfor = QObject::tr("无法完成初始化:无法识别MCU"), QObject::tr("下载器");
             return false;
         }
     }
@@ -95,13 +100,15 @@ bool JLink_Driver::Init(QString device, uint32_t* ids ) {
 
 bool JLink_Driver::Init(QString device, uint32_t* ids, uint32_t sn ) {
     if (!m_Library) {
-        myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化：内存错误！"));
+        //myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化：内存错误！"));
+        errorInfor = QObject::tr("下载器无法初始化：内存错误！");
         return false;
     }
     if (!m_Library->isLoaded()) {
         m_Library->load();
         if (!m_Library->isLoaded()) {
-            myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化:") + m_Library->errorString());
+            // myHelper::ShowMessageBoxError(QObject::tr("下载器无法初始化:") + m_Library->errorString());
+            errorInfor = QObject::tr("下载器无法初始化:") + m_Library->errorString();
             return false;
         }
     }
@@ -122,7 +129,8 @@ bool JLink_Driver::Init(QString device, uint32_t* ids, uint32_t sn ) {
 
     if(snError == false){
         qDebug()<<"选用不可用的序列号"<<sn<<":"<<int(temp);
-        myHelper::ShowMessageBoxError(QObject::tr("下载器选用失败:") + sn + QString::number(int(temp)));
+        // myHelper::ShowMessageBoxError(QObject::tr("下载器选用失败:") + sn + QString::number(int(temp)));
+        errorInfor = QObject::tr("下载器选用失败:") + sn + QString::number(int(temp));
         return false;
     }else{
         qDebug()<<"选用正常的序列号"<<sn<<":"<<int(temp);;
@@ -366,5 +374,6 @@ void JLink_Driver::flashFirmware(uint32_t addr, QByteArray data) {
             }
         }
     }
-    myHelper::ShowMessageBoxError(QObject::tr("下载失败！"));
+    // myHelper::ShowMessageBoxError(QObject::tr("下载失败！"));
+    errorInfor = QObject::tr("下载失败！");
 }

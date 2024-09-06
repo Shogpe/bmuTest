@@ -24,10 +24,11 @@ SOURCES += \
     $$PWD/balsettingdialog.cpp \
     $$PWD/bmuTest.cpp \
     $$PWD/bmuTestWorker.cpp \
+    $$PWD/bmuTestWorker_CanComm.cpp \
     $$PWD/bomaDialog.cpp \
+    $$PWD/can_protocol.cpp \
     $$PWD/ioDialog.cpp \
     $$PWD/frmsettings.cpp \
-    $$PWD/can_protocol.c \
     $$PWD/simulator.cpp
 
 

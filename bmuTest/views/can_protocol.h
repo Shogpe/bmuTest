@@ -131,6 +131,9 @@
 #define BMSP_VALUE_BALANCE_CLEAR       0x201  // 清除通道故障
 #define BMSP_VALUE_VOLTAGE_NUM         0x207  // 电压采样数量
 #define BMSP_VALUE_TEMP_NUM            0x208  // 温度采样数量
+
+#define BMSP_VALUE_CELL_VOLT_CAL       0x306  // 单体电压校准
+
 #define BMSP_VALUE_READ_ADDR_TRIGGER   0xFE0  //广播读取编码+地址
 #define BMSP_VALUE_CODE_UPDATE_TRIGGER 0xFDD  //触发升级控制
 
@@ -282,6 +285,8 @@
 #define BMSP_KEY_TRIGGER_CODE2 0xFFDD  //触发升级 确认码2
 #define BMSP_KEY_TRIGGER_CODE3 0x55AA  //触发升级 确认码3
 
+#define BUILD_MODE 0
+
 /* CAN ID结构体
  * ---------------------------------------------------------------*/
 typedef struct {
@@ -301,7 +306,7 @@ typedef struct {
     uint8_t u8MsgType;      //信息类型4bit
     uint16_t u16ValueType;  //命令信息类型 4bit+8bit
     uint8_t u8Data[6];      //数据缓存区6字节
-} Packet_Typedef;
+} Packet_Pro0_Typedef;
 
 typedef struct
 {
@@ -312,39 +317,24 @@ typedef struct
     uint8_t idSrcAddr;      //源地址
 
     uint8_t u8Data[8];      //数据缓存区8字节
-} PacketA00_Typedef;
+} Packet_Pro1_Typedef;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+
 /* CAN协议接口
  * ----------------------------------------------------------------*/
-typedef struct {
-    uint8_t (*packet_pack)(can_message_t *, Packet_Typedef);
-    bool (*packet_unpack)(can_message_t *, Packet_Typedef *);
-} BMSProtocol_TypeDef;
+uint8_t packet_pack(can_message_t * Msg, Packet_Pro0_Typedef send_frame);
+bool packet_unpack(can_message_t * Msg, Packet_Pro0_Typedef * recv_frame);
 
-typedef struct {
-    uint8_t (*packet_pack)(can_message_t *, PacketA00_Typedef);
-    bool (*packet_unpack)(can_message_t *, PacketA00_Typedef *);
-} BMSProtocolA00_TypeDef;
-
+uint8_t packet_pack(can_message_t * Msg, Packet_Pro1_Typedef send_frame);
+bool packet_unpack(can_message_t * Msg, Packet_Pro1_Typedef * recv_frame);
 /*******************************************************************************
  * 设置编译器的模拟(0 大端模式：高字节在前， 低字节在后；1 小端模式：低字节在前,
  * 高字节在后)
  ********************************************************************************/
-#define BUILD_MODE 0
 
-/*******************************************************************************
- *				                      外部函数的声明
- ********************************************************************************/
-extern BMSProtocol_TypeDef dv_BMSProtocol;
-extern BMSProtocolA00_TypeDef dv_BMSProtocolA00;
-extern void Init_dv_BMSProtocol(void);
+
 #endif
 /*******************************************************************************
  *                               End Of File
  ********************************************************************************/
-#ifdef __cplusplus
-}
-#endif
+

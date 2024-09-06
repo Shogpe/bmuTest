@@ -60,13 +60,6 @@
       </widget>
      </item>
      <item>
-      <widget class="QCheckBox" name="cbFlash">
-       <property name="text">
-        <string>烧录</string>
-       </property>
-      </widget>
-     </item>
-     <item>
       <spacer name="horizontalSpacer">
        <property name="orientation">
         <enum>Qt::Horizontal</enum>

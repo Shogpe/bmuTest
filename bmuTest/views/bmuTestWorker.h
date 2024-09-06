@@ -73,6 +73,22 @@ typedef struct {
 #define SYS_MAX_BMU_PackTNum 64   //最大模组温度个数
 #define SYS_MAX_BMU_PoleTNum 4   //最大极柱温度个数
 #define SYS_MAX_BMU_TempNum  (SYS_MAX_BMU_PackTNum + SYS_MAX_BMU_PoleTNum)
+
+#define MODE_MANU 0x88
+#define MODE_FORC 0x55
+#define MODE_AUTO 0xAA
+#define MODE_STOP 0x00
+
+#define DIR_DSG   0x01
+#define DIR_CHG   0x02
+
+
+#define BMU_TYPE(type) (cfg.test.bmuHwVer.startsWith(type))//区分版本宏
+
+#define MSG_ERR  1
+#define MSG_OK   0
+
+
 class TestWorker : public QObject {
     Q_OBJECT
    public:
@@ -118,15 +134,13 @@ class TestWorker : public QObject {
     uint8_t init_status;
     uint16_t current_status;
 
-    BMU_DATA_T test_data;
-    BMU_DATA_T bmu1_data;
-    BMU_DATA_T bmu2_data;
-    bool ReadALL(uint8_t addr, uint16_t type, BMU_DATA_T &data);
-    bool parseData(can_message_t &msg, BMU_DATA_T &data);
-    bool parseA00Data(can_message_t &msg, BMU_DATA_T &data);
-    int gen_report();
+    BMU_DATA_T test_data;   //测试板数据
+    BMU_DATA_T bmu1_data;   //标准板1数据
+    BMU_DATA_T bmu2_data;   //标准板2数据 或 模拟电池数据
+
+
     QStringList table;
-    void setSN(QString serial_no) { this->sn = serial_no; }
+
 
     QList<QByteArray>* balCmdList;
     Bat_Simulator *batSim = nullptr;
@@ -137,36 +151,91 @@ class TestWorker : public QObject {
     int state;   // 状态机
     int isStop;  // 退出测试状态
     int is_error;
-//    FirmwareManager firmwareManager;
+
+    //============================================方法============================================
+   public:
+    //------------------------------条码相关------------------------------
     QByteArray sn_check(QString sn);
-    void msg_send(QString text, int error = 0);
+    void setSN(QString serial_no) { this->sn = serial_no; }
+
+    //------------------------------报告相关------------------------------
+#define INDX_STR(indx)      (QString("%1").arg(indx, 2, 10, QLatin1Char('0')))
+#define TEMP_STR(temp)      (QString::number(temp,'f',2))
+#define VOLT_STR(volt)      (QString::number(volt,'f',4))
+#define CURR_STR(curr)      (QString::number(curr,'f',2))
+#define STAT_STR(stat)      ("0x"+QString::number(stat, 16))
+#define NONE_STR(stat)      ("-")
+    void clear_report() {table.clear();};
+    void add_report(QString title,QString data1,QString data2,QString data3,int err);
+    void add_report(QString title,QString data1,QString data2,int err);
+    int  gen_report();
+
+    //------------------------------与打印窗交互------------------------------
+    void msg_send(QString text, int error = MSG_OK);
+    void print_frame(can_message_t msg);
+
+    //------------------------------设备通信接口---------------------------------
     int open_can();
     int close_can();
 
     int connect_bat_sim();
     int close_bat_sim();
     int disconnect_bat_sim();
-    //
-    int get_all_addr(std::vector<board_addr> &addrs);  // 广播获取地址
-    QString get_version(uint8_t addr);
-    std::vector<uint16_t> set_A00_fan_ctrl(uint8_t addr,uint8_t mode, bool ptp);
-    std::vector<uint16_t> set_52_Addr_Out_ctrl(uint8_t addr,bool mode, bool ptp);
-    std::vector<uint16_t> set_A00_bal_mode(uint8_t addr, uint16_t chBit , uint8_t mode, bool ptp);
-    bool set_52_calibration(uint8_t addr, uint16_t ch, double tarVolt);
-    bool set_52_calibration(uint8_t addr, double tarVolt);    
-    bool BatBoxGetVoltAndCurrAndDelay(int nBoxID, float &fVolt, float &fCurrent,double stdVol);
-    bool BatBoxGetVoltAndCurrAndDelay(int nBoxID, float &fVolt, float &fCurrent);
 
-    std::vector<uint16_t> set_52_bal_mode(uint8_t addr, uint16_t mode, bmu52BalIdx_T idxT, bmu52Baldrc_T drcT);
-    bool a00_Write_Sn(uint8_t addr);
-    std::vector<uint16_t> get_u16_value(uint8_t addr, uint16_t type);
-    std::vector<uint16_t> set1_u16_value(uint8_t addr, uint16_t type, std::vector<uint16_t> cmd, bool ptp);
-    std::vector<uint16_t> set_u16_value(uint8_t addr, uint16_t type, std::vector<uint16_t> cmd, bool ptp);
+
+    //------------------------------与BMU通信---------------------------------
+    private:
+    //手动确认协议------
+    void Pro0_io_test_ctrl(uint8_t addr,bool mode, bool ptp);
+    void Pro1_io_test_ctrl(uint8_t addr,bool mode, bool ptp);
+    void Pro2_io_test_ctrl(uint8_t addr,bool mode, bool ptp);
+
+    void Pro0_set_bal_mode(uint8_t addr, uint8_t mode, uint8_t ch , uint8_t dir);
+    void Pro1_set_bal_mode(uint8_t addr, uint8_t mode, uint16_t chBit);
+    void Pro2_set_bal_mode(uint8_t addr, uint16_t mode, bmu52BalIdx_T idxT, bmu52Baldrc_T drcT);
+
+    bool Pro0_parseData(can_message_t &msg, BMU_DATA_T &data);
+    bool Pro1_parseData(can_message_t &msg, BMU_DATA_T &data);
+
+    bool Pro0_cell_volt_calibration(uint8_t addr, double tarVolt);
+    bool Pro1_cell_volt_calibration(uint8_t addr, double tarVolt);
+
+    bool Pro1_Write_Sn(uint8_t addr);
+
+    std::vector<uint16_t> Pro0_get_u16_value(uint8_t addr, uint16_t type);
+    std::vector<uint16_t> Pro1_get_u16_value(uint8_t addr, uint16_t type);
+
+    void Pro0_set_u16_value(uint8_t addr, uint16_t type, std::vector<uint16_t> cmd, bool ptp);
+    void Pro1_set_u16_value(uint8_t addr, uint16_t type, std::vector<uint16_t> cmd, bool ptp);
+
+
+    //自动适配协议------
+    int get_all_addr(std::vector<board_addr> &addrs);
+
+    QString get_version(uint8_t addr);
+
+    bool read_bmu_all_data(uint8_t addr, BMU_DATA_T &data);
+
+    bool set_cell_volt_calibration(uint8_t addr, double tarVolt);
+
+    void set_bal_start(uint8_t addr, uint8_t mode, uint8_t ch , uint8_t dir);
+    void set_bal_start(uint8_t addr, uint8_t mode, uint16_t chBit);
+    void set_bal_start(uint8_t addr, uint16_t mode, bmu52BalIdx_T idxT, bmu52Baldrc_T drcT);
+    void set_bal_stop();
+
+    bool get_volt_temp_num();
+
+    void io_test_ctrl(uint8_t addr,bool mode, bool ptp);
+
+    //------------------------------signals---------------------------------
    signals:
     void showMsg(int type, QString msg);
     void LogMsg(QString msg, int error);
     void done(int state, int error);
     void update_data(int mode, int value, int countdown);
+
+
+    //------------------------------实现测试功能的槽函数---------------------------------
    public slots:
     void slotInit(QString serial_no);
     int slotFlash();
@@ -182,6 +251,15 @@ class TestWorker : public QObject {
     void doFlashOnly();
     void stopTest();
     void startTest();
+
+    //------------------------------用于bmu test debug的接口---------------------------------
+    #define BMU_TEST_DEBUG      0
+    void debug_progress();
 };
+
+
+
+
+
 
 #endif  // TEST_WORKER_H

@@ -42,8 +42,7 @@ class frmSettings : public QDialog {
             double resFixValue;
         } test;
         int type;
-        int n_cell;
-        int t_cell;
+
         double max_u_cluster;
         double min_u_cluster;
         double diff_u_cluster;
@@ -72,6 +71,9 @@ class frmSettings : public QDialog {
         double  bsTempSet;
         int     bsResIdx1Set;
         int     bsResIdx2Set;
+
+        int     bsBatIdx1Set;
+        int     bsBatIdx2Set;
         bool    bsResChk;
 
         QString balSetDir;
@@ -82,9 +84,7 @@ class frmSettings : public QDialog {
     int exec();
 
     static int load_config(Setting &cfg);// 1 给主界面第一次启动读取本地配置文件使用 2 给打开配置界面刷新本地数据到配置UI上使用
-    static int save_config(Setting &cfg);// 当前程序未使用
     
-
     int save_config();//点击配置界面的保存按钮使用
     int load_ui();
 
@@ -123,9 +123,19 @@ class frmSettings : public QDialog {
 
     void on_pB_SelJlink2_clicked();
 
-private:
+    void on_bsBatIdx2_valueChanged(int arg1);
+
+    void on_bsBatIdx1_valueChanged(int arg1);
+
+    void on_bsResIdx1_valueChanged(int arg1);
+
+    void on_bsResIdx2_valueChanged(int arg1);
+
+   private:
     Ui::frmSettings *ui;
     Setting config;
+
+    bool eventFilter(QObject *obj,QEvent *e);
 };
 
 #endif  // FRMSETTINGS_H

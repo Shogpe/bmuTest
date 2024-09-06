@@ -61,10 +61,8 @@ class bmuTest : public QWidget {
     //
     void treeItemChanged(QStandardItem *item);
     void on_pb_debug_clicked();
-    void on_btnFlashOnly_clicked();
 
-
-public slots:
+   public slots:
     void log_to_widget(QString text, int error = 0);
     void testDone(int state, int ok);
    signals:

@@ -34,6 +34,26 @@ frmSettings::frmSettings(QWidget* parent) : QDialog(parent), ui(new Ui::frmSetti
         ui->ledit_BSLicenseDir->setVisible(false);
         ui->pB_FindBatSimLicense->setVisible(false);
     }
+    ui->label_BatNum->setText(tr("已选电池串数：%1  ").arg(ui->bsBatIdx2->value()-ui->bsBatIdx1->value() + 1));
+
+
+    //过滤滚轮
+    foreach(QComboBox *obj, this->findChildren<QComboBox*>())
+    {
+        obj->installEventFilter(this);
+    }
+    foreach(QSpinBox *obj, this->findChildren<QSpinBox*>())
+    {
+        obj->installEventFilter(this);
+    }
+    foreach(QDoubleSpinBox *obj, this->findChildren<QDoubleSpinBox*>())
+    {
+        obj->installEventFilter(this);
+    }
+
+    ui->chkAuto->setVisible(false);
+    ui->chkBatSimEn->setCheckState(Qt::Checked);
+    // ui->chkBatSimEn->setEnabled(false);
 }
 
 frmSettings::~frmSettings() { delete ui; }
@@ -59,10 +79,8 @@ int frmSettings::load_config(Setting& cfg) {
     cfg.test.delayBalance = settings->value("test/delayBalance", 10).toInt();
     cfg.test.resFixValue = settings->value("test/fixRValue", 48.5).toDouble();
 
-    cfg.n_cell = settings->value("cluster/n_cell", "16").toInt();
-    cfg.t_cell = settings->value("cluster/t_cell", "6").toInt();
-    cfg.max_u_cluster = settings->value("cluster/max_u", "60").toDouble();
-    cfg.min_u_cluster = settings->value("cluster/min_u", "20").toDouble();
+    cfg.max_u_cluster = settings->value("cluster/max_u", "200").toDouble();
+    cfg.min_u_cluster = settings->value("cluster/min_u", "0").toDouble();
     cfg.diff_u_cluster = settings->value("cluster/diff_u", "1").toDouble();
     cfg.max_u_cell = settings->value("cell/max_u", "5").toDouble();
     cfg.min_u_cell = settings->value("cell/min_u", "2.5").toDouble();
@@ -85,6 +103,8 @@ int frmSettings::load_config(Setting& cfg) {
     cfg.bsTempSet = settings->value("batSim/bsTempSet","25.0").toDouble();
     cfg.bsResIdx1Set = settings->value("batSim/bsResIdx1Set", "65").toInt();
     cfg.bsResIdx2Set = settings->value("batSim/bsResIdx2Set", "96").toInt();
+    cfg.bsBatIdx1Set = settings->value("batSim/bsBatIdx1Set", "1").toInt();
+    cfg.bsBatIdx2Set = settings->value("batSim/bsBatIdx2Set", "16").toInt();
     cfg.bsResChk = settings->value("batSim/bsResChk", "true").toBool();
 
     cfg.balSetDir = settings->value("cell/bsResIdx2Set", "Data/bal52config.csv").toString();
@@ -94,62 +114,7 @@ int frmSettings::load_config(Setting& cfg) {
     settings->deleteLater();
     return 0;
 }
-int frmSettings::save_config(Setting& cfg) {
-    QSettings* settings = new QSettings("config.ini", QSettings::IniFormat);
-    settings->setValue("type", cfg.type);
-    settings->setValue("can/type", cfg.can.type);
-    settings->setValue("can/baudrate", cfg.can.baudrate);
-    //    settings->setValue("test/SnTip", ui->chkSnTip->isChecked());
-    settings->setValue("test/Flash", cfg.test.autoFlash);
-    settings->setValue("test/flashx2", cfg.test.flashx2);
-    //    settings->setValue("test/SaveCpuId", ui->chkSaveCpuId->isChecked());
-    settings->setValue("test/auto", cfg.test.autoStart);
-    //    settings->setValue("test/type", ui->cbCPU->currentData().toString());
-    settings->setValue("test/batSimEn",cfg.test.batSimEn);
-    settings->setValue("test/calibration",cfg.test.calibration);
 
-    settings->setValue("test/delayFlash", cfg.test.delayFlash);
-    settings->setValue("test/delayAct", cfg.test.delayAct);
-    settings->setValue("test/delayBalance", cfg.test.delayBalance);
-    settings->setValue("test/bmuHwVer", cfg.test.bmuHwVer);
-    settings->setValue("test/fixRValue", cfg.test.resFixValue);
-
-    settings->setValue("cluster/n_cell", cfg.n_cell);
-    settings->setValue("cluster/t_cell", cfg.t_cell);
-    settings->setValue("cluster/max_u", cfg.max_u_cluster);
-    settings->setValue("cluster/min_u", cfg.min_u_cluster);
-    settings->setValue("cluster/diff_u", cfg.diff_u_cluster);
-    settings->setValue("cell/max_u", cfg.max_u_cell);
-    settings->setValue("cell/min_u", cfg.min_u_cell);
-    settings->setValue("cell/diff_u", cfg.diff_u_cell);
-    settings->setValue("cell/max_t", cfg.max_t_cell);
-    settings->setValue("cell/min_t", cfg.min_t_cell);
-    settings->setValue("cell/diff_t", cfg.diff_t_cell);
-    settings->setValue("cell/min_balance_i", cfg.min_balance_i);
-    settings->setValue("cell/max_balance_i", cfg.max_balance_i);
-    settings->setValue("cell/set_balance_i", cfg.set_balance_i);
-    settings->setValue("cell/cnt_balance", cfg.cnt_balance);  
-    settings->setValue("binFileDir",cfg.binDir);
-    settings->setValue("binFileDir2",cfg.binDir2);
-
-    settings->setValue("batSim/bSBaudrate",cfg.bSBaudrate);
-    settings->setValue("batSim/bSLicenseDir",cfg.bSLicenseDir);
-    settings->setValue("batSim/bsCellVolt",cfg.bsCellVoltSet);
-    settings->setValue("batSim/bsCellCurr",cfg.bsCellCurrSet);
-    settings->setValue("batSim/bsResSet",cfg.bsResSet);
-    settings->setValue("batSim/bsTempSet",cfg.bsTempSet);
-    settings->setValue("batSim/bsResIdx1Set", cfg.bsResIdx1Set);
-    settings->setValue("batSim/bsResIdx2Set", cfg.bsResIdx2Set);
-    settings->setValue("batSim/bsResChk",cfg.bsResChk);
-
-    settings->setValue("cell/bsResIdx2Set", cfg.balSetDir);
-
-    settings->setValue("jlink/jlinkSn1",cfg.jlinkSn1);
-    settings->setValue("jlink/jlinkSn2",cfg.jlinkSn2);
-
-    settings->deleteLater();
-    return 0;
-}
 int frmSettings::save_config() {
     QSettings* settings = new QSettings("config.ini", QSettings::IniFormat);
     settings->setValue("type", "bmuTest");
@@ -174,8 +139,6 @@ int frmSettings::save_config() {
     settings->setValue("test/fixRValue", ui->fixRes->value());
 
     //参数
-    settings->setValue("cluster/n_cell", ui->n_cell->value());
-    settings->setValue("cluster/t_cell", ui->t_cell->value());
     settings->setValue("cluster/max_u", ui->max_u_cluster->value());
     settings->setValue("cluster/min_u", ui->min_u_cluster->value());
     settings->setValue("cluster/diff_u", ui->diff_u_cluster->value());
@@ -200,6 +163,8 @@ int frmSettings::save_config() {
     settings->setValue("batSim/bsTempSet",ui->bsTemp->value());
     settings->setValue("batSim/bsResIdx1Set", ui->bsResIdx1->value());
     settings->setValue("batSim/bsResIdx2Set", ui->bsResIdx2->value());
+    settings->setValue("batSim/bsBatIdx1Set", ui->bsBatIdx1->value());
+    settings->setValue("batSim/bsBatIdx2Set", ui->bsBatIdx2->value());
     settings->setValue("batSim/bsResChk", ui->chkResBox->isChecked());
 
     settings->setValue("cell/bsResIdx2Set", ui->ledit_BalSetDir->text());
@@ -237,8 +202,6 @@ int frmSettings::load_ui() {
     ui->ledit_BSLicenseDir->setText(config.bSLicenseDir);
 
     //参数
-    ui->n_cell->setValue(config.n_cell);
-    ui->t_cell->setValue(config.t_cell);
     ui->max_u_cluster->setValue(config.max_u_cluster);
     ui->min_u_cluster->setValue(config.min_u_cluster);
     ui->diff_u_cluster->setValue(config.diff_u_cluster);
@@ -258,6 +221,8 @@ int frmSettings::load_ui() {
     ui->bsTemp->setValue(config.bsTempSet);
     ui->bsResIdx1->setValue(config.bsResIdx1Set);
     ui->bsResIdx2->setValue(config.bsResIdx2Set);
+    ui->bsBatIdx1->setValue(config.bsBatIdx1Set);
+    ui->bsBatIdx2->setValue(config.bsBatIdx2Set);
     ui->chkResBox->setChecked(config.bsResChk);
 
     ui->ledit_BalSetDir->setText(config.balSetDir);
@@ -358,12 +323,18 @@ void frmSettings::on_chkBatSimEn_stateChanged(int arg1)
     {
         ui->grpBatSim->setEnabled(true);
         ui->chkCaliTest->setEnabled(true);
+        ui->fixRes->setEnabled(false);
+        ui->label_currRes->setVisible(false);
+        ui->fixRes->setVisible(false);
         qDebug()<<"启用电池模拟器";
     }
     else
     {
         ui->grpBatSim->setEnabled(false);
         ui->chkCaliTest->setEnabled(false);
+        ui->fixRes->setEnabled(true);
+        ui->label_currRes->setVisible(true);
+        ui->fixRes->setVisible(true);
         qDebug()<<"禁用电池模拟器";
     }
 }
@@ -415,19 +386,18 @@ void frmSettings::on_pB_EditBalSet_clicked()
 
 void frmSettings::on_bmuHwVer_currentTextChanged(const QString &arg1)
 {
-    if(arg1.startsWith("BMU-KB52SA")){
+    if(arg1.startsWith("BMU-KB52SA(液冷)")){
         ui->ledit_BalSetDir->setEnabled(true);
         ui->pB_FindBalSet->setEnabled(true);
         ui->pB_EditBalSet->setEnabled(true);
-        if(ui->chkFlash->checkState() == Qt::Checked){
-            ui->chkFlashx2->setEnabled(true);
-        }
+        ui->cluster_52->setVisible(true);
     }else{
         ui->ledit_BalSetDir->setEnabled(false);
         ui->pB_FindBalSet->setEnabled(false);
         ui->pB_EditBalSet->setEnabled(false);
-        ui->chkFlashx2->setEnabled(false);
         ui->chkFlashx2->setCheckState(Qt::Unchecked);
+        ui->chkCaliTest->setCheckState(Qt::Unchecked);
+        ui->cluster_52->setVisible(false);
     }
 }
 
@@ -451,7 +421,7 @@ void frmSettings::on_chkFlashx2_stateChanged(int arg1)
 {
     Q_UNUSED(arg1);
     if(ui->chkFlashx2->checkState() == Qt::Checked){
-        if(!ui->bmuHwVer->currentText().startsWith("BMU-KB52SA")){
+        if(!ui->bmuHwVer->currentText().startsWith("BMU-KB52SA(液冷)")){
             ui->chkFlashx2->setCheckState(Qt::Unchecked);
         }
     }
@@ -527,3 +497,39 @@ void frmSettings::on_pB_SelJlink2_clicked()
 
 
 
+
+void frmSettings::on_bsBatIdx2_valueChanged(int arg1)
+{
+    ui->bsBatIdx1->setMaximum(ui->bsBatIdx2->value());
+    ui->label_BatNum->setText(tr("已选电池串数：%1  ").arg(ui->bsBatIdx2->value()-ui->bsBatIdx1->value() + 1));
+}
+
+
+void frmSettings::on_bsBatIdx1_valueChanged(int arg1)
+{
+    ui->bsBatIdx2->setMinimum(ui->bsBatIdx1->value());
+    ui->label_BatNum->setText(tr("已选电池串数：%1  ").arg(ui->bsBatIdx2->value()-ui->bsBatIdx1->value() + 1));
+}
+
+void frmSettings::on_bsResIdx2_valueChanged(int arg1)
+{
+    ui->bsResIdx1->setMaximum(ui->bsResIdx2->value());
+}
+
+void frmSettings::on_bsResIdx1_valueChanged(int arg1)
+{
+    ui->bsResIdx2->setMinimum(ui->bsResIdx1->value());
+}
+
+
+
+
+bool frmSettings::eventFilter(QObject *obj,QEvent *e)
+{
+    if(obj->inherits("QDoubleSpinBox")||obj->inherits("QSpinBox")||obj->inherits("QComboBox"))
+    {
+        if(e->type() == QEvent::Wheel)
+        return true;
+    }
+    return QWidget::eventFilter(obj, e);
+}

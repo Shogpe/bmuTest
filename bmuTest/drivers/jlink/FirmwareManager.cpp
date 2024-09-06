@@ -3,12 +3,28 @@
 #include "md5_encrypt.h"
 #include "myhelper.h"
 #include "version.h"
+#include <QObject>
+#include <QCoreApplication>
+
 #ifdef Q_OS_IOS
 //#include <QtPlugin>
 //Q_IMPORT_PLUGIN(SqliteCipherDriverPlugin)
 #endif
 
-FirmwareManager::FirmwareManager() { jlink = new JLink_Driver();qDebug()<<"FirmwareManager()"; }
+
+#define IN_THREAD   1
+
+#if IN_THREAD
+#include <QThread>
+#include <QApplication>
+#include <QtConcurrent/QtConcurrent>
+#endif
+
+
+FirmwareManager::FirmwareManager(){
+    jlink = new JLink_Driver();
+    qDebug()<<"FirmwareManager()";
+}
 
 FirmwareManager::~FirmwareManager() {
     if (jlink != nullptr) delete jlink;
@@ -33,31 +49,59 @@ void FirmwareManager::SignAndFlash(QString device) {
     if (!jlink->Init(device, ids)) return;
     QByteArray ba = GetFirmwareFromFile();
     if (ba.size() <= 0x8000) {
-        myHelper::ShowMessageBoxError(QObject::tr("固件大小错误，取消烧录！"));
+        //myHelper::ShowMessageBoxError(QObject::tr("固件大小错误，取消烧录！"));
+        jlink->errorInfor = QObject::tr("固件大小错误，取消烧录！");
         return;
     }
     uint8_t encryptd[16] = {0};
     encrypt((const char *)ids, sizeof(ids), encryptd);
     ba.replace(0x7ff0, sizeof(encryptd), (const char *)encryptd, sizeof(encryptd));
-    //    QFile file("cur.bin");
-    //    file.open(QIODevice::WriteOnly);
-    //    file.write(ba);
-    //    file.close();
     jlink->flashFirmware(0x8000000, ba);
 }
+
+
 bool FirmwareManager::ReadUUID(QString device, QByteArray &cpuid) {
+#if IN_THREAD
+    cpuid.clear();
+    uint32_t ids[3] = {0};
+    future = QtConcurrent::run([this,device,&ids, &cpuid](){
+        if (!jlink->Init(device, ids)) {
+            qDebug()<<"失败1111111";
+            return false;
+        }
+        cpuid.append((const char *)ids, sizeof(ids));
+        jlink->probe_Disconnect();
+        return true;
+    });
+
+    return waitJLinkProcess();
+#else
     cpuid.clear();
     uint32_t ids[3] = {0};
     qDebug()<<"-------------"<<device;
     if (!jlink->Init(device, ids)) {
-        //        myHelper::ShowMessageBoxError("");
         return false;
     }
     cpuid.append((const char *)ids, sizeof(ids));
     jlink->probe_Disconnect();
     return false;
+#endif
 }
 bool FirmwareManager::ReadUUID(QString device, QByteArray &cpuid, QString sn) {
+#if IN_THREAD
+    cpuid.clear();
+    uint32_t ids[3] = {0};
+    future = QtConcurrent::run([this,device,&ids, &cpuid, sn](){
+        if (!jlink->Init(device, ids, sn.toUInt())) {
+            return false;
+        }
+        cpuid.append((const char *)ids, sizeof(ids));
+        jlink->probe_Disconnect();
+        return true;
+    });
+
+    return waitJLinkProcess();
+#else
     cpuid.clear();
     uint32_t ids[3] = {0};
     qDebug()<<"-------------"<< device  << sn;
@@ -67,8 +111,40 @@ bool FirmwareManager::ReadUUID(QString device, QByteArray &cpuid, QString sn) {
     cpuid.append((const char *)ids, sizeof(ids));
     jlink->probe_Disconnect();
     return false;
+#endif
 }
+
 bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray &cpuid) {
+#if IN_THREAD
+    cpuid.clear();
+    uint32_t ids[3] = {0};
+    future = QtConcurrent::run([this,device,&ids, &cpuid, fileName](){
+        if (!jlink->Init(device, ids)) {
+            return false;
+        }
+
+        cpuid.append((const char *)ids, sizeof(ids));
+        if (!fileName.isEmpty()) {
+            QFile file(fileName);
+            if (file.open(QFile::ReadOnly)) {
+                QByteArray data = file.readAll();
+                file.close();
+                jlink->target_Reset();
+                jlink->target_Erase();
+                jlink->flashFirmware(0x8000000, data);
+
+                data.clear();
+                jlink->probe_Disconnect();
+                return true;
+            }
+        }
+
+        jlink->probe_Disconnect();
+        return true;
+    });
+
+    return waitJLinkProcess();
+#else
     cpuid.clear();
     uint32_t ids[3] = {0};
     if (!jlink->Init(device, ids)) {
@@ -94,9 +170,77 @@ bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray 
 
     jlink->probe_Disconnect();
     return false;
+#endif
 }
 
 bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray &cpuid, QString sn) {
+#if IN_THREAD
+    cpuid.clear();
+    uint32_t ids[3] = {0};
+    future = QtConcurrent::run([this,device,&ids, &cpuid, fileName, sn](){
+        if (!jlink->Init(device, ids, sn.toUInt())) {
+            return false;
+        }
+
+        cpuid.append((const char *)ids, sizeof(ids));
+        qDebug()<< "-----------------";
+        if (!fileName.isEmpty()) {
+            QFile file(fileName);
+            if (file.open(QFile::ReadOnly)) {
+                QByteArray data = file.readAll();
+                QByteArray dataRead(data.size(),'0');
+
+                file.close();
+                jlink->target_Reset();
+
+                jlink->target_Erase();
+
+                jlink->target_Reset();
+
+                jlink->flashFirmware(0x8000000, data);
+
+                jlink->target_ReadMemory_8(0x8000000, data.size(), dataRead.data(), 0);
+                qDebug()<< "read back data size: "<< dataRead.size();
+
+                for(int idx = 0; idx < data.size(); idx++){
+                    if(data.at(idx)!=dataRead.at(idx)){
+                        qDebug()<<"flash data diffrent in idx" << idx << ": "<< data.at(idx) << "-" << dataRead.at(idx);
+                        jlink->target_Erase();
+                        jlink->probe_Disconnect();
+                        data.clear();
+                        dataRead.clear();
+                        return false;
+                    }
+                }
+
+                data.clear();
+                dataRead.clear();
+
+                if(device.startsWith("STM32G03")){
+                    uint32_t pr=0;
+                    char buf[20];
+                    jlink->target_ReadMemory_32(0x40022000,1,&pr,(uint8_t*)buf);
+                    qDebug()<< "read FLASH_ACR of STM32G03 "<<"status:"<<buf<<"value:0x"<<QString::number(pr,16);
+                    pr &=~(1<<16);
+                    jlink->target_WriteMemory_32(0x40022000,pr);
+                    qDebug()<< "write FLASH_ACR of STM32G03 "<<"value:0x"<<QString::number(pr,16);
+                    pr=0;
+                    jlink->target_ReadMemory_32(0x40022000,1,&pr,(uint8_t*)buf);
+                    qDebug()<< "read FLASH_ACR of STM32G03 "<<"status:"<<buf<<"value:0x"<<QString::number(pr,16);
+                }
+
+                jlink->target_ResetAndRun();
+                jlink->probe_Disconnect();
+                return true;
+            }
+        }
+        jlink->target_Reset();
+        jlink->probe_Disconnect();
+        return true;
+    });
+
+    return waitJLinkProcess();
+#else
     cpuid.clear();
     uint32_t ids[3] = {0};
 
@@ -160,6 +304,7 @@ bool FirmwareManager::ReadAndFlash(QString device, QString fileName, QByteArray 
     jlink->probe_Disconnect();
 
     return false;
+#endif
 }
 
 QByteArray FirmwareManager::GetFirmwareFromFile() {
@@ -226,3 +371,42 @@ QByteArray FirmwareManager::GetFirmwareFromDb() {
 #endif
     return file;
 }
+
+
+bool FirmwareManager::isJLinkOnRunning()
+{
+    if(future.isRunning())
+    {
+        qDebug()<<"jlink is running";
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool FirmwareManager::waitJLinkProcess()
+{
+    tms.start();
+    while(1)
+    {
+        int timeout = tms.elapsed();
+        myHelper::Sleep(100);
+        if(future.isFinished()&&future.result() == true){
+            return future.result();
+        }
+        if(timeout > JLINK_TIME_OUT_MS ||((future.isFinished()&&future.result() == false)))
+        {
+            if (myHelper::ShowMessageBoxQuesion(QObject::tr("Jlink 响应超时或操作失败，请断开JLink连线，等待几秒后重新连接，并重新启动。\n"
+                                                        "[详细信息：")+ jlink->errorInfor +
+                                                QObject::tr("]\n点击确定彻底关闭bmutest")) == QDialog::Accepted) {
+                QString c = "taskkill /im " + QString("bmuTest.exe") + " /f";
+                int pInt = QProcess::execute(c);
+
+                return false;
+            }
+        }
+    }
+}
+

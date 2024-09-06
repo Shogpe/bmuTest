@@ -31,12 +31,9 @@
 //#include "Comm/bsp_can.h"
 //#include "Manager/app_bmumng.h"
 #include "can_protocol.h"
+#include <QDebug>
 
-/*=============================================================================*
- *								                   LOCAL DEFINES
- *==============================================================================*/
-BMSProtocol_TypeDef dv_BMSProtocol;
-BMSProtocolA00_TypeDef dv_BMSProtocolA00;
+
 /*
 ********************************************************************************
 *                             LOCAL FUNCTION PROTOTYPES
@@ -93,22 +90,8 @@ void Convertid2Msg( uint32_t u32id, Msg_ID_Typedef* id ) {
 	id->ProtoNo = ( uint8_t )( u32id >> 21 );
 }
 
-/*=============================================================================*
- *	FUNCTION:BMSP_PacketPack
- *	PURPOSE :终端设备的CAN通信协议组包程序
- *	INPUT   :
- *	DstAddr :整流模块地址
- *  MsgType :信息类型
- *	FrameNum:后续帧个数
- *	CmdType :命令类型
- *	pdta    :要发送的数据,4字节
- *  RETURN  :None
- * CALLS    :
- *		       CharToFloat
- * CALLED BY:
- *		       TaskofCANComm
- *=============================================================================*/
-static uint8_t BMSP_PacketPack( can_message_t * Msg, Packet_Typedef send_frame ) {
+
+uint8_t packet_pack(can_message_t * Msg, Packet_Pro0_Typedef send_frame ) {
     memset( Msg, 0, sizeof( can_message_t ) );
 
     Msg->id = ConvertMsg2id( send_frame.id );
@@ -138,17 +121,8 @@ static uint8_t BMSP_PacketPack( can_message_t * Msg, Packet_Typedef send_frame )
 	return true;
 }
 
-/*=============================================================================*
- *	FUNCTION : BMSP_MasterPacketUnpack
- *	PURPOSE  : 终端设备的CAN通信协议解包程序
- *	INPUT    :
- *	Packet_Typedef: CAN协议数据包
- *  RETURN   :
- *	true     : 收到数据
- *  false    : 接收超时
- *  CALLED BY: TaskofCANComm
- *=============================================================================*/
-static bool BMSP_PacketUnpack( can_message_t* Msg, Packet_Typedef* recv_frame ) {
+
+bool packet_unpack( can_message_t* Msg, Packet_Pro0_Typedef* recv_frame ) {
     Convertid2Msg( Msg->id, &recv_frame->id );
 
     if ( Msg->IDE != 1 ) return false;
@@ -175,22 +149,7 @@ static bool BMSP_PacketUnpack( can_message_t* Msg, Packet_Typedef* recv_frame ) 
 }
 
 
-/*=============================================================================*
- *	FUNCTION:BMSP_PacketPack
- *	PURPOSE :终端设备的CAN通信协议组包程序
- *	INPUT   :
- *	DstAddr :整流模块地址
- *  MsgType :信息类型
- *	FrameNum:后续帧个数
- *	CmdType :命令类型
- *	pdta    :要发送的数据,4字节
- *  RETURN  :None
- * CALLS    :
- *		       CharToFloat
- * CALLED BY:
- *		       TaskofCANComm
- *=============================================================================*/
-static uint8_t BMSP_PacketPackA00( can_message_t * Msg, PacketA00_Typedef send_frame ) {
+uint8_t packet_pack(can_message_t * Msg, Packet_Pro1_Typedef send_frame ) {
     memset( Msg, 0, sizeof( can_message_t ) );
     uint32_t u32MsgId = 0;
     u32MsgId  |= (send_frame.idHeader | send_frame.idNext);
@@ -207,17 +166,8 @@ static uint8_t BMSP_PacketPackA00( can_message_t * Msg, PacketA00_Typedef send_f
     return true;
 }
 
-/*=============================================================================*
- *	FUNCTION : BMSP_MasterPacketUnpack
- *	PURPOSE  : 终端设备的CAN通信协议解包程序
- *	INPUT    :
- *	Packet_Typedef: CAN协议数据包
- *  RETURN   :
- *	true     : 收到数据
- *  false    : 接收超时
- *  CALLED BY: TaskofCANComm
- *=============================================================================*/
-static bool BMSP_PacketUnpackA00( can_message_t* Msg, PacketA00_Typedef* recv_frame ) {
+
+bool packet_unpack( can_message_t* Msg, Packet_Pro1_Typedef* recv_frame ) {
 
     if ( Msg->IDE != 1 ) return false;
     if ( Msg->RTR != 0 ) return false;
@@ -236,20 +186,6 @@ static bool BMSP_PacketUnpackA00( can_message_t* Msg, PacketA00_Typedef* recv_fr
 }
 
 
-/*=============================================================================*
- *	FUNCTION : Init_dv_BMSProtocol
- *	PURPOSE  : 初始化CAN协议转换接口
- *	INPUT    : None
- *  RETURN   : None
- *  CALLED BY: Application
- *=============================================================================*/
-void Init_dv_BMSProtocol( void ) {
-    dv_BMSProtocol.packet_pack   = BMSP_PacketPack;
-    dv_BMSProtocol.packet_unpack = BMSP_PacketUnpack;
-
-    dv_BMSProtocolA00.packet_pack   = BMSP_PacketPackA00;
-    dv_BMSProtocolA00.packet_unpack = BMSP_PacketUnpackA00;
-}
 
 /*******************************************************************************
                                    end file

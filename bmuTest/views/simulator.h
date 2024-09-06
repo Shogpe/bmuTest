@@ -3,7 +3,6 @@
 
 #define RESOLVE_FUNC(func, name) reinterpret_cast<decltype(func)>(simulator_lib->resolve(name))
 
-#define USE_SIM_STATIC_LIB 0
 
 typedef enum{
     BatSim_Err_OK = 0x00,
@@ -45,6 +44,10 @@ public:
     int currSet;//mA
     int resId1;
     int resId2;
+
+    int batId1;
+    int batId2;
+
     int resSet;//Ω
     bool bsResChk;
 
@@ -60,24 +63,7 @@ private:
 
 
 public:  // library functions
-#if USE_SIM_STATIC_LIB
-    int (*InitDeviceDll)(int &nErrorCode) = nullptr;
-    int (*InitDeviceDll2)(char *szRegisterCode, int &nErrorCode) = nullptr;
-    int (*Init232Com)(int nCom);
-    void (*Release232Com)();
 
-    int (*BatBoxConnect)(int nBoxID);
-    int (*BatBoxSetVolt)(int nBoxID, int nVolt);
-    int (*BatBoxSetVoltAndCurr)(int nBoxID, int nVolt, int nCurrent);
-    int (*BatBoxGetVoltAndCurr)(int nBoxID, float &fVolt, float &fCurrent);
-    int (*BatBoxOpen)(int nBoxID);
-    int (*BatBoxClose)(int nBoxID);
-    int (*BatBoxSetCurrLevel)(int nBoxID, int nLevel);
-
-    int (*ResBoxConnect)(int nMinResBoxId, int nMaxResBoxId);
-    int (*ResBoxSetRes)(int nResValue);
-    int (*ResBoxSetOutput)(int bOutputState);
-#else
     bool (*InitDeviceDll)(int &nErrorCode) = nullptr;
     bool (*InitDeviceDll2)(char *szRegisterCode, int &nErrorCode) = nullptr;
     bool (*Init232Com)(int nCom)= nullptr;
@@ -94,8 +80,13 @@ public:  // library functions
     bool (*ResBoxConnect)(int nMinResBoxId, int nMaxResBoxId)= nullptr;
     bool (*ResBoxSetRes)(int nResValue)= nullptr;
     bool (*ResBoxSetOutput)(bool bOutputState)= nullptr;
-#endif
 
+
+    //--------------------------------封装方法-----------------------------
+    bool GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent,double stdVol);
+    bool GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent);
+
+    bool SetVoltCurrent(int nBoxID, int nVolt, int nCurrent);
 };
 
 

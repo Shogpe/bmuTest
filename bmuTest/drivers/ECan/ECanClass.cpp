@@ -5,6 +5,10 @@
 #include <QDir>
 #include "ECANClass.h"
 
+#define ENABLE_QDEBUG_MSG   0
+#define ENABLE_QDEBUG_RECV_MSG   0
+#define ENABLE_QDEBUG_SEND_MSG   0
+
 ECanClass::ECanClass() {
     // Init members
     //
@@ -180,7 +184,9 @@ TPCANStatus ECanClass::Read(can_message_t& msg, INT WaitTime) {
     TPCANStatus rc = (TPCANStatus)pReceive(m_deviceType, m_deviceInd, m_channel, &obj, 1, WaitTime);
     if (rc == STATUS_OK) {
         canobj2msg(&obj, msg);
-        //qDebug() << "<< " << generateDataString(&msg);
+#if ENABLE_QDEBUG_MSG || ENABLE_QDEBUG_RECV_MSG
+        qDebug() << "<< " << generateDataString(&msg);
+#endif
     }
     return rc;
 }
@@ -197,7 +203,9 @@ TPCANStatus ECanClass::Write(can_message_t& msg) {
     CAN_OBJ obj;
     msg2canobj(msg, &obj);
     if ((TPCANStatus)pTransmit(m_deviceType, m_deviceInd, m_channel, &obj, 1) == 1) {
-        //qDebug() << ">> " << generateDataString(&msg);
+#if ENABLE_QDEBUG_MSG || ENABLE_QDEBUG_SEND_MSG
+        qDebug() << ">> " << generateDataString(&msg);
+#endif
         return 1;
     }
     return 0;

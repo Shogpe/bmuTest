@@ -71,9 +71,9 @@ QGroupBox {
         <property name="geometry">
          <rect>
           <x>0</x>
-          <y>-391</y>
+          <y>0</y>
           <width>523</width>
-          <height>1057</height>
+          <height>1103</height>
          </rect>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_4">
@@ -154,12 +154,12 @@ QGroupBox {
                 </item>
                 <item>
                  <property name="text">
-                  <string>BMU4.0</string>
+                  <string>BMU-KB16SA(MOS矩阵主动均衡)</string>
                  </property>
                 </item>
                 <item>
                  <property name="text">
-                  <string>BMU-KB16SA+A00(并充)</string>
+                  <string>BMU-KB16SA+(并充)</string>
                  </property>
                 </item>
                 <item>
@@ -320,51 +320,7 @@ QGroupBox {
               </item>
              </layout>
             </item>
-           </layout>
-          </widget>
-         </item>
-         <item>
-          <widget class="QGroupBox" name="grpPanels">
-           <property name="title">
-            <string>功能</string>
-           </property>
-           <layout class="QGridLayout" name="gridLayout_3">
-            <item row="4" column="1">
-             <widget class="QCheckBox" name="chkBatSimEn">
-              <property name="text">
-               <string>启用电池模拟器</string>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="0">
-             <widget class="QCheckBox" name="chkSnTip">
-              <property name="text">
-               <string>序列号提示</string>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="1">
-             <widget class="QCheckBox" name="chkFlash">
-              <property name="text">
-               <string>自动烧录</string>
-              </property>
-             </widget>
-            </item>
-            <item row="4" column="0">
-             <widget class="QCheckBox" name="chkSaveCpuId">
-              <property name="text">
-               <string>保存CPU序列号</string>
-              </property>
-             </widget>
-            </item>
-            <item row="2" column="1">
-             <widget class="QCheckBox" name="chkFlashx2">
-              <property name="text">
-               <string>液冷上下板同时烧录</string>
-              </property>
-             </widget>
-            </item>
-            <item row="0" column="0">
+            <item>
              <widget class="QCheckBox" name="chkAuto">
               <property name="enabled">
                <bool>false</bool>
@@ -374,10 +330,97 @@ QGroupBox {
               </property>
              </widget>
             </item>
-            <item row="5" column="1">
+           </layout>
+          </widget>
+         </item>
+         <item>
+          <widget class="QGroupBox" name="grpPanels">
+           <property name="title">
+            <string>功能</string>
+           </property>
+           <layout class="QGridLayout" name="gridLayout_3">
+            <item row="0" column="1">
+             <widget class="QCheckBox" name="chkFlash">
+              <property name="text">
+               <string>自动烧录</string>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="1">
+             <widget class="QCheckBox" name="chkBatSimEn">
+              <property name="text">
+               <string>启用电池模拟器</string>
+              </property>
+              <property name="checkable">
+               <bool>true</bool>
+              </property>
+              <property name="checked">
+               <bool>false</bool>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="0">
+             <widget class="QCheckBox" name="chkSnTip">
+              <property name="text">
+               <string>序列号提示</string>
+              </property>
+             </widget>
+            </item>
+            <item row="2" column="0">
+             <widget class="QCheckBox" name="chkSaveCpuId">
+              <property name="text">
+               <string>保存CPU序列号</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item>
+          <widget class="QGroupBox" name="cluster_52">
+           <property name="title">
+            <string>液冷特殊设置</string>
+           </property>
+           <layout class="QVBoxLayout" name="verticalLayout_8">
+            <item>
+             <layout class="QHBoxLayout" name="LayBal52Conf">
+              <item>
+               <widget class="QLabel" name="label_34">
+                <property name="text">
+                 <string>液冷均衡配置表路径</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLineEdit" name="ledit_BalSetDir"/>
+              </item>
+              <item>
+               <widget class="QPushButton" name="pB_FindBalSet">
+                <property name="text">
+                 <string>浏览</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="pB_EditBalSet">
+                <property name="text">
+                 <string>修改</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
              <widget class="QCheckBox" name="chkCaliTest">
               <property name="text">
                <string>启用液冷校准和区间电压测试</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QCheckBox" name="chkFlashx2">
+              <property name="text">
+               <string>液冷上下板同时烧录</string>
               </property>
              </widget>
             </item>
@@ -478,9 +521,9 @@ QGroupBox {
                </widget>
               </item>
               <item row="1" column="3">
-               <widget class="QLabel" name="label_26">
+               <widget class="QLabel" name="label_currRes">
                 <property name="text">
-                 <string>内阻(mΩ)</string>
+                 <string>电流计算阻值(mΩ)</string>
                 </property>
                </widget>
               </item>
@@ -521,14 +564,7 @@ QGroupBox {
               <item row="1" column="0">
                <widget class="QLabel" name="label_10">
                 <property name="text">
-                 <string>电压下限(V)</string>
-                </property>
-               </widget>
-              </item>
-              <item row="1" column="3">
-               <widget class="QLabel" name="label_14">
-                <property name="text">
-                 <string>误差限值(V)</string>
+                 <string>总压下限(V)</string>
                 </property>
                </widget>
               </item>
@@ -547,78 +583,6 @@ QGroupBox {
                  </size>
                 </property>
                </spacer>
-              </item>
-              <item row="0" column="0">
-               <widget class="QLabel" name="label_11">
-                <property name="text">
-                 <string>电压上限(V)</string>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="0">
-               <widget class="QLabel" name="label_19">
-                <property name="text">
-                 <string>单体数量</string>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="3">
-               <widget class="QLabel" name="label_20">
-                <property name="text">
-                 <string>温度数量</string>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="1">
-               <widget class="QSpinBox" name="n_cell">
-                <property name="font">
-                 <font>
-                  <pointsize>9</pointsize>
-                 </font>
-                </property>
-                <property name="alignment">
-                 <set>Qt::AlignCenter</set>
-                </property>
-                <property name="buttonSymbols">
-                 <enum>QAbstractSpinBox::NoButtons</enum>
-                </property>
-                <property name="maximum">
-                 <number>99999</number>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="4">
-               <widget class="QSpinBox" name="t_cell">
-                <property name="font">
-                 <font>
-                  <pointsize>9</pointsize>
-                 </font>
-                </property>
-                <property name="alignment">
-                 <set>Qt::AlignCenter</set>
-                </property>
-                <property name="buttonSymbols">
-                 <enum>QAbstractSpinBox::NoButtons</enum>
-                </property>
-                <property name="maximum">
-                 <number>99999</number>
-                </property>
-               </widget>
-              </item>
-              <item row="1" column="1">
-               <widget class="QDoubleSpinBox" name="min_u_cluster">
-                <property name="font">
-                 <font>
-                  <pointsize>9</pointsize>
-                 </font>
-                </property>
-                <property name="alignment">
-                 <set>Qt::AlignCenter</set>
-                </property>
-                <property name="buttonSymbols">
-                 <enum>QAbstractSpinBox::NoButtons</enum>
-                </property>
-               </widget>
               </item>
               <item row="1" column="4">
                <widget class="QDoubleSpinBox" name="diff_u_cluster">
@@ -650,6 +614,35 @@ QGroupBox {
                 </property>
                 <property name="maximum">
                  <double>300.000000000000000</double>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="3">
+               <widget class="QLabel" name="label_14">
+                <property name="text">
+                 <string>误差限值(V)</string>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="1">
+               <widget class="QDoubleSpinBox" name="min_u_cluster">
+                <property name="font">
+                 <font>
+                  <pointsize>9</pointsize>
+                 </font>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
+                </property>
+                <property name="buttonSymbols">
+                 <enum>QAbstractSpinBox::NoButtons</enum>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="0">
+               <widget class="QLabel" name="label_11">
+                <property name="text">
+                 <string>总压上限(V)</string>
                 </property>
                </widget>
               </item>
@@ -948,34 +941,6 @@ QGroupBox {
               </item>
              </layout>
             </item>
-            <item>
-             <layout class="QHBoxLayout" name="horizontalLayout_10">
-              <item>
-               <widget class="QLabel" name="label_34">
-                <property name="text">
-                 <string>液冷均衡配置表路径</string>
-                </property>
-               </widget>
-              </item>
-              <item>
-               <widget class="QLineEdit" name="ledit_BalSetDir"/>
-              </item>
-              <item>
-               <widget class="QPushButton" name="pB_FindBalSet">
-                <property name="text">
-                 <string>浏览</string>
-                </property>
-               </widget>
-              </item>
-              <item>
-               <widget class="QPushButton" name="pB_EditBalSet">
-                <property name="text">
-                 <string>修改</string>
-                </property>
-               </widget>
-              </item>
-             </layout>
-            </item>
            </layout>
           </widget>
          </item>
@@ -1144,18 +1109,82 @@ QGroupBox {
              </layout>
             </item>
             <item>
+             <layout class="QHBoxLayout" name="horizontalLayout_11">
+              <item>
+               <spacer name="horizontalSpacer_4">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeType">
+                 <enum>QSizePolicy::Expanding</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QLabel" name="label_BatNum">
+                <property name="text">
+                 <string>&lt;&lt;&lt;!!!请确保连接的电池箱序号连续!!!&gt;&gt;&gt;已选电池数：</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="label_35">
+                <property name="text">
+                 <string>电池箱号：</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QSpinBox" name="bsBatIdx1">
+                <property name="buttonSymbols">
+                 <enum>QAbstractSpinBox::NoButtons</enum>
+                </property>
+                <property name="minimum">
+                 <number>1</number>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="label_36">
+                <property name="text">
+                 <string>至</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QSpinBox" name="bsBatIdx2">
+                <property name="buttonSymbols">
+                 <enum>QAbstractSpinBox::NoButtons</enum>
+                </property>
+                <property name="minimum">
+                 <number>1</number>
+                </property>
+                <property name="value">
+                 <number>16</number>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
              <layout class="QGridLayout" name="gridLayout">
               <item row="0" column="3">
                <widget class="QLabel" name="label_32">
                 <property name="text">
-                 <string>参考温度(℃)</string>
+                 <string>阻值参考温度(℃)</string>
                 </property>
                </widget>
               </item>
               <item row="0" column="0">
                <widget class="QLabel" name="label_31">
                 <property name="text">
-                 <string>电阻值(KΩ)</string>
+                 <string>电阻箱阻值(KΩ)</string>
                 </property>
                </widget>
               </item>
@@ -1254,7 +1283,7 @@ QGroupBox {
               <item row="1" column="3">
                <widget class="QLabel" name="label_33">
                 <property name="text">
-                 <string>模拟电池电流(A)</string>
+                 <string>模拟电池电流上限(A)</string>
                 </property>
                </widget>
               </item>
