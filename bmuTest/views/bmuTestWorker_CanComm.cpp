@@ -884,7 +884,42 @@ void TestWorker::Pro0_set_u16_value(uint8_t addr, uint16_t type, std::vector<uin
 }
 
 void TestWorker::Pro1_set_u16_value(uint8_t addr, uint16_t type, std::vector<uint16_t> cmd, bool ptp) {
-
+    if(BMU_TYPE("BMU-KB16SA+(并充)")||BMU_TYPE("BMU-KB52SA(液冷)")){
+        std::vector<uint16_t> value;
+        value.clear();
+        can_message_t msg;
+        msg.id = Pro1_gen_id(type,0xf1,addr,0x00,ptp);
+        msg.dlc = 8;
+        msg.RTR = 0;
+        msg.IDE = 1;
+        memset(msg.data, 0, msg.dlc);
+        msg.data[0] = (cmd.at(0) >> 8) & 0xFF;
+        msg.data[1] = cmd.at(0) & 0xFF;
+        msg.data[2] = (cmd.at(1) >> 8) & 0xFF;
+        msg.data[3] = cmd.at(1) & 0xFF;
+        msg.data[4] = (cmd.at(2) >> 8) & 0xFF;
+        msg.data[5] = cmd.at(2) & 0xFF;
+        msg.data[6] = (cmd.at(3) >> 8) & 0xFF;
+        msg.data[7] = cmd.at(3) & 0xFF;
+        m_mutex.lock();
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                if (m_can->Read(msg, 500) == 1) {
+                    Packet_Pro1_Typedef CanPacket;
+                    packet_unpack(&msg, &CanPacket);
+                    if (CanPacket.idMsgType == (type & 0xFF)) {
+                        value.push_back(pu8ToU16(&CanPacket.u8Data[0]));
+                        value.push_back(pu8ToU16(&CanPacket.u8Data[2]));
+                        value.push_back(pu8ToU16(&CanPacket.u8Data[4]));
+                        value.push_back(pu8ToU16(&CanPacket.u8Data[6]));
+                    }
+                }
+                if (m_can->GetBufferLen() > 0) continue;
+                break;  // 处理完毕退出循环
+            } while (true);
+        }
+        m_mutex.unlock();
+    }
 }
 
 
@@ -1184,9 +1219,18 @@ bool TestWorker::get_volt_temp_num()
     bool success = true;
     if(BMU_TYPE("BMU-KB16SA+(并充)")||BMU_TYPE("BMU-KB52SA(液冷)"))
     {
+        if(BMU_TYPE("BMU-KB52SA(液冷)")){
+            std::vector<uint16_t> cmd;
+            cmd.clear();
+            cmd.push_back((uint16_t)(0xC901));
+            cmd.push_back((uint16_t)(0x3400));
+            cmd.push_back((uint16_t)(0x0000));
+            cmd.push_back((uint16_t)(0x0000));
+            Pro1_set_u16_value(current_addr,0xD0,cmd,1);
+        }
         std::vector<uint16_t> values = Pro1_get_u16_value(current_addr, BMSP_VALUE_VOLTAGE_NUM);
         if (values.size() > 0) {
-            current_vol_num = values.at(0);
+            current_vol_num = values.at(0);            
         } else {
             success = false;
         }
