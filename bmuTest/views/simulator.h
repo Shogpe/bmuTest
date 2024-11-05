@@ -87,6 +87,7 @@ public:  // library functions
     bool GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent);
 
     bool SetVoltCurrent(int nBoxID, int nVolt, int nCurrent);
+    bool SetVoltCurrent(int nBoxID, int nVolt);
 };
 
 

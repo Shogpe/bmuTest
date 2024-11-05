@@ -601,7 +601,7 @@ void TestWorker::slotAIcheck() {
 
                 float volt,curr;
                 QThread::msleep(50);
-                batSim->BatBoxSetVolt(idx+1,int(testVolt[testCnt]*1000));
+                batSim->SetVoltCurrent(idx,int(testVolt[testCnt]*1000));
 
                 int retryCnt = 5;
                 while(retryCnt-->0){
@@ -690,8 +690,8 @@ void TestWorker::slotAIcheck() {
         }
 
         // 温度判定 1.范围合格，2.差值合格
-        bmu2_data.Tpole[0] = 25;
-        bmu2_data.Tpole[1] = 25;
+        bmu2_data.Tpole[0] = cfg.bsTempSet;
+        bmu2_data.Tpole[1] = cfg.bsTempSet;
         for(int idx = 0; idx < current_temp_num; idx++){
             bmu2_data.Tcell[idx] = cfg.bsTempSet;
         }
@@ -729,7 +729,7 @@ void TestWorker::slotAIcheck() {
         }
         for (int i = 0; i < 2; i++) {
             do {
-                bmu2_data.Tpole[i] = 25.0f;
+                bmu2_data.Tpole[i] = cfg.bsTempSet;
                 diff = fabs(test_data.Tpole[i] - bmu2_data.Tpole[i]);
                 if (diff > cfg.diff_t_cell) {
                     is_error = 1;
@@ -748,14 +748,14 @@ void TestWorker::slotAIcheck() {
                          .arg(TEMP_STR(diff)));
             } while (0);
 
-            add_report(tr("%1#极柱").arg(i + 1),TEMP_STR(bmu2_data.Tpole[i]),TEMP_STR(bmu2_data.Tpole[i]),TEMP_STR(diff),is_error);
+            add_report(tr("%1#极柱").arg(i + 1),TEMP_STR(bmu2_data.Tpole[i]),TEMP_STR(test_data.Tpole[i]),TEMP_STR(diff),is_error);
         }
 
         for(int idx = 0; idx < current_vol_num; idx++){
 
             float volt,curr;
             QThread::msleep(50);
-            batSim->BatBoxSetVolt(idx+1,int(stdVolt*1000));
+            batSim->SetVoltCurrent(idx,int(stdVolt*1000));
 
             int retryCnt = 5;
             while(retryCnt-->0){
@@ -788,7 +788,7 @@ void TestWorker::slotAIcheck() {
 
                 float volt,curr;
                 QThread::msleep(50);
-                batSim->BatBoxSetVolt(idx+1,int(stdVolt*1000));
+                batSim->SetVoltCurrent(idx,int(stdVolt*1000));
 
                 int retryCnt = 5;
                 while(retryCnt-->0){
@@ -837,8 +837,8 @@ void TestWorker::slotAIcheck() {
                 bmu2_data.Udc += bmu2_data.Ucell[idx];
             }
 
-            bmu2_data.Tpole[0] = 25;
-            bmu2_data.Tpole[1] = 25;
+            bmu2_data.Tpole[0] = cfg.bsTempSet;
+            bmu2_data.Tpole[1] = cfg.bsTempSet;
             for(int idx = 0; idx < current_temp_num; idx++){
                 bmu2_data.Tcell[idx] = cfg.bsTempSet;
             }
@@ -916,7 +916,7 @@ void TestWorker::slotAIcheck() {
         }
         for (int i = 0; i < 2; i++) {
             do {
-                bmu2_data.Tpole[i] = 25.0f;
+                bmu2_data.Tpole[i] = cfg.bsTempSet;
                 diff = fabs(test_data.Tpole[i] - bmu2_data.Tpole[i]);
                 if (diff > cfg.diff_t_cell) {
                     is_error = 1;
@@ -1304,7 +1304,7 @@ void TestWorker::slotBALANCE_CHK() {
 
                 test_timeout = time(nullptr) + cfg.test.delayBalance;
 
-                QThread::msleep(50);
+                QThread::msleep(250);
                 set_bal_start(current_addr,MODE_MANU,testCh);
 
                 do {
@@ -1320,7 +1320,7 @@ void TestWorker::slotBALANCE_CHK() {
                     // 读取标准板2 模拟量数据
                     read_bmu_all_data(0x02, bmu2_data);
 
-                    QThread::msleep(50);
+                    QThread::msleep(150);
 
                     //qDebug()<<QString("---------------第 %1 组数据：").arg(CountCurList[i].count());
                     for(int idx = i; idx < current_vol_num; idx+=2){

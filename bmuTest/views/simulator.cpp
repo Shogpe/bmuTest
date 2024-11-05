@@ -245,3 +245,16 @@ bool Bat_Simulator::SetVoltCurrent(int nBoxID, int nVolt, int nCurrent)
     }
     return BatBoxSetVoltAndCurr(nBoxID, nVolt, nCurrent);
 }
+
+bool Bat_Simulator::SetVoltCurrent(int nBoxID, int nVolt)
+{
+    if(nBoxID + batId1 > batId2)
+    {
+        return false;
+    }
+    else
+    {
+        nBoxID = nBoxID + batId1;
+    }
+    return BatBoxSetVolt(nBoxID, nVolt);
+}
