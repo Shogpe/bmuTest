@@ -21,6 +21,7 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
     connect(ui->btnSetting, &QPushButton::clicked, this, &bmuTest::btn_clicked);
     connect(ui->btnReadCPUID, &QPushButton::clicked, this, &bmuTest::btn_clicked);
     connect(ui->btnFlashOnly, &QPushButton::clicked, this, &bmuTest::btn_clicked);
+    ui->serial_no->installEventFilter(this);
 
     m_thread = new QThread();
     m_worker = new TestWorker();
@@ -412,6 +413,8 @@ void bmuTest::testDone(int state, int error) {
             ui->btnStart->setObjectName("btnStart");
             ui->btnStart->setText(tr("开始测试"));
             state = TestWorker::T_EXIT;
+            ui->serial_no->clear();
+            ui->serial_no->setFocus();
         }
         default: {
             qDebug() << "over" << error;
@@ -429,6 +432,21 @@ void bmuTest::testDone(int state, int error) {
     }
     //    mMutex.unlock();
     uiUpdate();
+}
+
+bool bmuTest::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == ui->serial_no) {
+         if (event->type() == QEvent::MouseButtonPress) {
+             ui->serial_no->clear();
+             return true;
+         } else {
+             return false;
+         }
+     } else {
+         // pass the event on to the parent class
+         return QWidget::eventFilter(watched, event);
+     }
 }
 void bmuTest::timerUpdate() {}
 

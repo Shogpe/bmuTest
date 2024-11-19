@@ -68,6 +68,10 @@ class bmuTest : public QWidget {
    signals:
     void doTest(int);
     void doFlashOnly();
+
+    // QObject interface
+public:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 };
 
 #endif  // BMUTEST_H
