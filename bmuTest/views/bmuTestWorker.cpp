@@ -415,6 +415,12 @@ void TestWorker::slotInit(QString serial_no) {
         m_can->Read(msg, 1);
     }
 
+    if (BMU_TYPE("BMU-KB16SA(MOS矩阵主动均衡)")) {
+            if(cfg.test.fbFanEn)
+            {
+                Pro0_set_fan_ctrl(current_boma,0);
+            }
+    }
     emit done(T_INIT, is_error);
 }
 int TestWorker::slotFlash() {
@@ -1725,47 +1731,196 @@ void TestWorker::slotIO_CHK() {
 
 
     }else if (BMU_TYPE("BMU-KB16SA(MOS矩阵主动均衡)")) {
-        /* 改用 风扇输出DO控制气溶胶DI口
-         * 1.读取当前状态
-         * 2.控制风扇开启，读取状态
-         * 3.控制风扇关闭，读取状态
-         */
-        // memset(&test_data, 0, sizeof(test_data));
-        // read_bmu_all_data(current_addr, test_data);
-        init_status = (test_data.Status >> 2) & 0x3;
-        uint8_t target_status = (~init_status) & 0x3;
-        qDebug() << tr("init_status %1 test_data.Status %2 target_status %3").arg(init_status, 2, 16).arg(test_data.Status, 4, 16).arg(target_status, 2, 16);
-        // qDebug() << "目标状态：" << QString::number(target_status, 16);
-        const int wait = cfg.test.delayAct;
-        time_t test_timeout = time(nullptr) + wait;
+        if(cfg.test.fbFanEn)
+        {
+            is_error = 1;
 
-        is_error = 1;
-        msg_send(tr("IO测试启动..."),MSG_OK);
-        msg_send(tr("当前IO状态:%1 ,目标状态:%2").arg(STAT_STR(init_status)).arg(target_status),MSG_OK);
-        emit update_data(3, this->init_status, wait);
-        do {
-            if ((init_status & 0b10) == 0b10) {  // 风扇已开启
-                io_test_ctrl(current_addr,false,1);
-            } else {  // 风扇已关闭
-                io_test_ctrl(current_addr,true,1);
+            msg_send(tr("IO测试启动..."),MSG_OK);
+
+            //--------------------------------风机-------------------------------------
+            msg_send(tr("  反馈调速风机测试："));
+
+            int fanTestRes[3] = {1,1,1};
+            int fanTestPwm[3] = {100, 60, 15};
+            for(int i = 0; i < 3; i++)
+            {
+                msg_send(tr("    %1----配置风扇转速%2%").arg(i+1).arg(fanTestPwm[i]));
+                Pro0_set_fan_ctrl(current_boma,fanTestPwm[i]);
+
+                int retryCnt = 0;
+                while(retryCnt++ < 60)
+                {
+                    Sleep(200);
+                    read_bmu_all_data(current_addr, test_data);
+
+                    int fan1Pwm = test_data.u8Fan1Pwm;
+                    int fan2Pwm = test_data.u8Fan2Pwm;
+
+                    if((abs(fan1Pwm - fanTestPwm[i]) < 2)
+                     &&(abs(fan2Pwm - fanTestPwm[i]) < 2)
+                            &&(test_data.u8Fan1Stat != 0xAA)
+                            &&(test_data.u8Fan2Stat != 0xAA))
+                    {
+                        fanTestRes[i] = 0;
+                        break;
+                    }
+                    else
+                    {
+                        QString str = QString("第%1次回读数据：风机1:%2%  风机2:%3%，等待调速满足要求...")
+                                .arg(retryCnt).arg(test_data.u8Fan1Pwm).arg(test_data.u8Fan2Pwm);
+                        qDebug() << str;
+                    }
+                }
+                if(fanTestRes[i])
+                {
+                    msg_send(tr("    反馈转速1异常：%1%").arg(test_data.u8Fan1Pwm),MSG_ERR);
+                    msg_send(tr("    反馈转速2异常：%1%").arg(test_data.u8Fan2Pwm),MSG_ERR);
+                    add_report(tr("风机%1%").arg(fanTestPwm[i]),
+                               PWM_TEST_STR(test_data.u8Fan1Pwm,test_data.u8Fan2Pwm),
+                               PWM_STD_STR(fanTestPwm[i]),fanTestRes[i]);
+                }
+                else
+                {
+                    msg_send(tr("    反馈转速1正常：%1%").arg(test_data.u8Fan1Pwm));
+                    msg_send(tr("    反馈转速2正常：%1%").arg(test_data.u8Fan2Pwm));
+                    add_report(tr("风机%1%").arg(fanTestPwm[i]),
+                               PWM_TEST_STR(test_data.u8Fan1Pwm,test_data.u8Fan2Pwm),
+                               PWM_STD_STR(fanTestPwm[i]),fanTestRes[i]);
+                }
             }
-            // 读取待测板 模拟量数据
-            memset(&test_data, 0, sizeof(test_data));
-            read_bmu_all_data(current_addr, test_data);
 
-            this->current_status = (test_data.Status >> 2) & 0x3;
-
-            emit update_data(4, this->current_status, test_timeout - time(nullptr));
-
-            if (this->current_status == target_status) {
+            if(fanTestRes[0] + fanTestRes[1] + fanTestRes[2] == 0)
+            {
                 is_error = 0;
-                break;
+                msg_send(tr("  反馈调速风机测试通过"));
+
             }
-        } while (!isStop && (time(nullptr) < test_timeout));
-        emit update_data(5, this->current_status, 0);
-        msg_send(tr("当前IO状态：%2,测试结果：%3").arg(STAT_STR(current_status)).arg(is_error ? tr("失败") : tr("成功")), is_error);
-        add_report(tr("IO测试"),STAT_STR(current_status),STAT_STR(init_status),is_error);
-        emit done(T_IO_CHK, is_error);
+            else
+            {
+                is_error = 1;
+                msg_send(tr("  反馈调速风机测试未通过"),MSG_ERR);
+            }
+
+            //--------------------------------干接点-------------------------------------
+            msg_send(tr("  干接点测试："));
+
+            read_bmu_all_data(current_addr, test_data);
+            int fireStat = ((test_data.Status>>2)&0x01);
+
+            msg_send(tr("    当前干接点状态：%1  %2 ,目标状态：%3 %4")
+                     .arg(fireStat).arg(FIRE_STAT(fireStat)).arg(!fireStat).arg(FIRE_STAT(!fireStat)));
+
+            int fireTestRes = 1;
+            const int wait = cfg.test.delayAct;
+            time_t test_timeout = time(nullptr) + wait;
+
+            emit update_data(6, fireStat, wait);
+
+            do {
+                read_bmu_all_data(current_addr, test_data);
+
+                current_status = ((test_data.Status>>2)&0x01);
+
+                emit update_data(4, current_status, test_timeout - time(nullptr));
+
+                if (current_status == !fireStat)
+                {
+                    fireTestRes = 0;
+                    break;
+                }
+            } while (!isStop && (time(nullptr) < test_timeout));
+            emit update_data(5, current_status, 0);
+
+            msg_send(tr("    当前干接点状态：%1  %2,测试结果：%3")
+                     .arg(current_status)
+                     .arg(FIRE_STAT(current_status))
+                     .arg(fireTestRes ? tr("失败") : tr("成功")), fireTestRes);
+            add_report(tr("干接点"),FIRE_STAT(current_status),FIRE_STAT(fireStat),is_error);
+
+            //--------------------------------地址线-------------------------------------
+            msg_send(tr("  地址线测试："));
+            int AddrRes = 1;
+
+            int retryCnt = 0;
+            QString res[3];
+            while(retryCnt++ < 2)
+            {
+                msg_send(tr("    第%1次发送地址线自测指令").arg(retryCnt));
+                std::vector<uint16_t> values = Pro0_get_u16_value(current_addr,0x401);
+                res[0] = "1-无输出测试";
+                res[1] = "2-A1输出测试";
+                res[2] = "3-A2输出测试";
+                for(int i = 0; i < 3; i ++)
+                {
+                    if(values[i] == 0xAA55)
+                    {
+                        res[i] += " 成功";
+                    }
+                    else
+                    {
+                        res[i] += " 失败";
+                    }
+                }
+
+                if(values[0] == 0xAA55 && values[1] == 0xAA55 && values[2] == 0xAA55)
+                {
+                    AddrRes = 0;
+                    msg_send(tr("    地址线自测:%1 ,%2, %3").arg(res[0]).arg(res[1]).arg(res[2]), AddrRes);
+                    break;
+                }
+                else
+                {
+                    AddrRes = 1;
+                    msg_send(tr("    地址线自测:%1 ,%2, %3").arg(res[0]).arg(res[1]).arg(res[2]), AddrRes);
+                }
+
+            }
+
+            add_report(tr("ADDR自测"),res[0],res[1],res[2],AddrRes);
+
+            //--------------------------------汇总-------------------------------------
+            is_error = fanTestRes[0] || fanTestRes[1] || fanTestRes[2] || fireTestRes || AddrRes;
+
+            emit done(T_IO_CHK, is_error);
+        }
+        else
+        {
+            init_status = (test_data.Status >> 2) & 0x3;
+            uint8_t target_status = (~init_status) & 0x3;
+            qDebug() << tr("init_status %1 test_data.Status %2 target_status %3")
+                        .arg(init_status, 2, 16).arg(test_data.Status, 4, 16).arg(target_status, 2, 16);
+
+            const int wait = cfg.test.delayAct;
+            time_t test_timeout = time(nullptr) + wait;
+
+            is_error = 1;
+            msg_send(tr("IO测试启动..."),MSG_OK);
+            msg_send(tr("当前IO状态:%1 ,目标状态:%2").arg(STAT_STR(init_status)).arg(target_status),MSG_OK);
+            emit update_data(3, this->init_status, wait);
+            do {
+                if ((init_status & 0b10) == 0b10) {  // 风扇已开启
+                    io_test_ctrl(current_addr,false,1);
+                } else {  // 风扇已关闭
+                    io_test_ctrl(current_addr,true,1);
+                }
+                // 读取待测板 模拟量数据
+                memset(&test_data, 0, sizeof(test_data));
+                read_bmu_all_data(current_addr, test_data);
+
+                this->current_status = (test_data.Status >> 2) & 0x3;
+
+                emit update_data(4, this->current_status, test_timeout - time(nullptr));
+
+                if (this->current_status == target_status) {
+                    is_error = 0;
+                    break;
+                }
+            } while (!isStop && (time(nullptr) < test_timeout));
+            emit update_data(5, this->current_status, 0);
+            msg_send(tr("当前IO状态：%2,测试结果：%3").arg(STAT_STR(current_status)).arg(is_error ? tr("失败") : tr("成功")), is_error);
+            add_report(tr("IO测试"),STAT_STR(current_status),STAT_STR(init_status),is_error);
+            emit done(T_IO_CHK, is_error);
+        }
     } else {
         init_status = (test_data.Status >> 2) & 0x3;
         uint8_t target_status = (~init_status) & 0x3;

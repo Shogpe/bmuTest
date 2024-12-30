@@ -480,7 +480,40 @@ void TestWorker::Pro2_set_bal_mode(uint8_t addr, uint16_t mode, bmu52BalIdx_T id
     m_mutex.unlock();
 }
 
+void TestWorker::Pro0_set_fan_ctrl(uint8_t addr, int pwm)
+{
+    can_message_t msg;
+    msg.id = Pro0_gen_id(0x60,0xf1,addr,0x00,1);
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+    uint16_t value[4] = {0x0000, 0, 0x55, 0};
 
+    if(pwm < 0 )
+    {
+        pwm = 0;
+    }
+    if(pwm > 100)
+    {
+        pwm = 100;
+    }
+    msg.data[0] = 0x00;
+    msg.data[1] = 0x00;
+    msg.data[2] = 0x00;
+    msg.data[3] = 0x00;
+
+    msg.data[4] = 0x00;
+    msg.data[5] = 0x55;
+    msg.data[6] = 0x00;
+    msg.data[7] = pwm;
+
+    m_can->Write(msg);
+}
+
+void TestWorker::Pro1_set_fan_ctrl(uint8_t addr, int pwm)
+{
+
+}
 
 
 // 解析报文函数
@@ -515,7 +548,7 @@ bool TestWorker::Pro0_parseData(can_message_t& msg, BMU_DATA_T& data) {
                 case BMSP_VALUE_TEMP1_3:  // 0x002电池包温度1-3
                 case BMSP_VALUE_TEMP4_6:  // 0x003电池包温度4-6
                 case BMSP_VALUE_TEMP7_9:  // 0x004电池包温度7-9
-                case BMSP_VALUE_TEMP10_12:  // 0x004电池包温度10-12
+                case BMSP_VALUE_TEMP10_12:  // 0x005电池包温度10-12
                 {
                     uint16_t offset_id = (value_type - BMSP_VALUE_TEMP1_3) * 3U;
                     uint16_t loop = MIN(SYS_MAX_BMU_PackTNum - offset_id, 3);
@@ -591,6 +624,18 @@ bool TestWorker::Pro0_parseData(can_message_t& msg, BMU_DATA_T& data) {
                     pBmuData->BalanceErr = pu8ToU16(&CanPacket.u8Data[4]);
                     // msg_send(tr("读到电流%1").arg(pBmuData->BalanceIa));
                     break;
+
+                case BMSP_VALUE_FAN_FB:
+                    pBmuData->u8Fan1Pwm = CanPacket.u8Data[0];
+                    pBmuData->u8Fan2Pwm = CanPacket.u8Data[1];
+
+                    pBmuData->u8Fan1Stat = CanPacket.u8Data[2];
+                    pBmuData->u8Fan2Stat = CanPacket.u8Data[3];
+
+                    pBmuData->u8Fan1Frq = CanPacket.u8Data[4];
+                    pBmuData->u8Fan2Frq = CanPacket.u8Data[5];
+                    break;
+
                 case BMSP_VALUE_READ_ADDR_TRIGGER:  // 0xFE0 读指拨+地址
                     pBmuData->boma = pu8ToU16(&CanPacket.u8Data[0]);
                     pBmuData->addr = pu8ToU16(&CanPacket.u8Data[2]);

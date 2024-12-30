@@ -73,7 +73,7 @@ QGroupBox {
           <x>0</x>
           <y>0</y>
           <width>523</width>
-          <height>1103</height>
+          <height>1145</height>
          </rect>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_4">
@@ -339,13 +339,6 @@ QGroupBox {
             <string>功能</string>
            </property>
            <layout class="QGridLayout" name="gridLayout_3">
-            <item row="0" column="1">
-             <widget class="QCheckBox" name="chkFlash">
-              <property name="text">
-               <string>自动烧录</string>
-              </property>
-             </widget>
-            </item>
             <item row="2" column="1">
              <widget class="QCheckBox" name="chkBatSimEn">
               <property name="text">
@@ -370,6 +363,20 @@ QGroupBox {
              <widget class="QCheckBox" name="chkSaveCpuId">
               <property name="text">
                <string>保存CPU序列号</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QCheckBox" name="chkFlash">
+              <property name="text">
+               <string>自动烧录</string>
+              </property>
+             </widget>
+            </item>
+            <item row="3" column="0">
+             <widget class="QCheckBox" name="chkFbFan">
+              <property name="text">
+               <string>F00特有 反馈调速风机和地址线自测</string>
               </property>
              </widget>
             </item>

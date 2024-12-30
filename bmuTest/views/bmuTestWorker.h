@@ -51,6 +51,14 @@ typedef struct {
     double Balance24;     //均衡24V电压
     uint16_t BalanceErr;  //均衡故障
 
+    uint8_t u8Fan1Stat;
+    uint8_t u8Fan1Pwm;
+    uint8_t u8Fan1Frq;
+
+    uint8_t u8Fan2Stat;
+    uint8_t u8Fan2Pwm;
+    uint8_t u8Fan2Frq;
+
     uint16_t HardVer;
     uint32_t SoftVer;
 
@@ -164,6 +172,9 @@ class TestWorker : public QObject {
 #define VOLT_STR(volt)      (QString::number(volt,'f',4))
 #define CURR_STR(curr)      (QString::number(curr,'f',2))
 #define STAT_STR(stat)      ("0x"+QString::number(stat, 16))
+#define PWM_TEST_STR(pwm1,pwm2)   (QString::number(pwm1)+'%' + " , " + QString::number(pwm2)+'%')
+#define PWM_STD_STR(pwm)   (QString::number(pwm)+'%')
+#define FIRE_STAT(stat)     (stat?QString("开路"):QString("闭合"))
 #define NONE_STR(stat)      ("-")
     void clear_report() {table.clear();};
     void add_report(QString title,QString data1,QString data2,QString data3,int err);
@@ -193,6 +204,9 @@ class TestWorker : public QObject {
     void Pro0_set_bal_mode(uint8_t addr, uint8_t mode, uint8_t ch , uint8_t dir);
     void Pro1_set_bal_mode(uint8_t addr, uint8_t mode, uint16_t chBit);
     void Pro2_set_bal_mode(uint8_t addr, uint16_t mode, bmu52BalIdx_T idxT, bmu52Baldrc_T drcT);
+
+    void Pro0_set_fan_ctrl(uint8_t addr, int pwm);
+    void Pro1_set_fan_ctrl(uint8_t addr, int pwm);
 
     bool Pro0_parseData(can_message_t &msg, BMU_DATA_T &data);
     bool Pro1_parseData(can_message_t &msg, BMU_DATA_T &data);

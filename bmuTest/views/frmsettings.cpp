@@ -78,6 +78,7 @@ int frmSettings::load_config(Setting& cfg) {
     cfg.test.delayAct = settings->value("test/delayAct", 10).toInt();
     cfg.test.delayBalance = settings->value("test/delayBalance", 10).toInt();
     cfg.test.resFixValue = settings->value("test/fixRValue", 48.5).toDouble();
+    cfg.test.fbFanEn = settings->value("test/fbFanEn",false).toBool();
 
     cfg.max_u_cluster = settings->value("cluster/max_u", "200").toDouble();
     cfg.min_u_cluster = settings->value("cluster/min_u", "0").toDouble();
@@ -131,6 +132,7 @@ int frmSettings::save_config() {
     settings->setValue("test/calibration",ui->chkCaliTest->isChecked());
     settings->setValue("test/type", ui->cbCPU->currentText());
     settings->setValue("test/type2", ui->cbCPU2->currentText());
+    settings->setValue("test/fbFanEn",ui->chkFbFan->isChecked());
 
     settings->setValue("test/delayFlash", ui->delayFlash->value());
     settings->setValue("test/delayAct", ui->delayAct->value());
@@ -190,6 +192,7 @@ int frmSettings::load_ui() {
     ui->chkFlashx2->setChecked(config.test.flashx2);
     ui->chkBatSimEn->setChecked(config.test.batSimEn);
     ui->chkCaliTest->setChecked(config.test.calibration);
+    ui->chkFbFan->setChecked(config.test.fbFanEn);
 
     ui->delayFlash->setValue(config.test.delayFlash);
     ui->delayAct->setValue(config.test.delayAct);

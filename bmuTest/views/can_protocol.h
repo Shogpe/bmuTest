@@ -132,6 +132,8 @@
 #define BMSP_VALUE_VOLTAGE_NUM         0x207  // 电压采样数量
 #define BMSP_VALUE_TEMP_NUM            0x208  // 温度采样数量
 
+#define BMSP_VALUE_FAN_FB              0x030  // 读取风扇回读信息
+
 #define BMSP_VALUE_CELL_VOLT_CAL       0x306  // 单体电压校准
 
 #define BMSP_VALUE_READ_ADDR_TRIGGER   0xFE0  //广播读取编码+地址

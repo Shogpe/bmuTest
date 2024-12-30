@@ -56,7 +56,10 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
             m_dlg_io->updateValue(value, countdown);
         } else if (mode == 5) {
             m_dlg_io->hide();
-        } else {
+        } else if (mode == 6){
+            m_dlg_io->setValue(value, (!value) & 0x1);
+            m_dlg_io->show();
+        }else {
             m_dlg_boma->hide();
             m_dlg_io->hide();
         }
