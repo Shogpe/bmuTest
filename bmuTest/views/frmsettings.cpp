@@ -4,9 +4,7 @@
 #include <QSettings>
 #include <myHelper.h>
 #include "FirmwareManager.h"
-#include "balsettingdialog.h"
 #include "ui_frmsettings.h"
-#include "balsettingdialog.h"
 
 frmSettings::frmSettings(QWidget* parent) : QDialog(parent), ui(new Ui::frmSettings) {
     ui->setupUi(this);
@@ -108,9 +106,20 @@ int frmSettings::load_config(Setting& cfg) {
     cfg.bsBatIdx2Set = settings->value("batSim/bsBatIdx2Set", "16").toInt();
     cfg.bsResChk = settings->value("batSim/bsResChk", "true").toBool();
 
-    cfg.balSetDir = settings->value("cell/bsResIdx2Set", "Data/bal52config.csv").toString();
     cfg.jlinkSn1 = settings->value("jlink/jlinkSn1", "0").toString();
     cfg.jlinkSn2 = settings->value("jlink/jlinkSn2", "0").toString();
+
+    cfg.spSPChk = settings->value("sPow/spSPChk","false").toBool();
+    cfg.spSrcZero = settings->value("sPow/spSrcZero","143.0").toDouble();
+    cfg.spSrcMax = settings->value("sPow/spSrcMax","500.0").toDouble();
+    cfg.spSrcMin = settings->value("sPow/spSrcMin","0.0").toDouble();
+    cfg.spBatMax = settings->value("sPow/spBatMax","500.0").toDouble();
+    cfg.spBatMin = settings->value("sPow/spBatMin","0.0").toDouble();
+    cfg.spBatSlp = settings->value("sPow/spBatSlp","2.0").toDouble();
+
+    cfg.spCaliDiff = settings->value("spCaliDiff","10.0").toDouble();
+
+    cfg.chkRandomBal = settings->value("chkRandomBal","true").toBool();
 
     settings->deleteLater();
     return 0;
@@ -169,10 +178,20 @@ int frmSettings::save_config() {
     settings->setValue("batSim/bsBatIdx2Set", ui->bsBatIdx2->value());
     settings->setValue("batSim/bsResChk", ui->chkResBox->isChecked());
 
-    settings->setValue("cell/bsResIdx2Set", ui->ledit_BalSetDir->text());
-
     settings->setValue("jlink/jlinkSn1",ui->ledit_jlinkSn1->text());
     settings->setValue("jlink/jlinkSn2",ui->ledit_jlinkSn2->text());
+
+    settings->setValue("sPow/spSPChk",ui->chkStaticPowEn->isChecked());
+    settings->setValue("sPow/spSrcZero",ui->staticPowSrcZero->value());
+    settings->setValue("sPow/spSrcMax",ui->staticPowSrcMax->value());
+    settings->setValue("sPow/spSrcMin",ui->staticPowSrcMin->value());
+    settings->setValue("sPow/spBatMax",ui->staticPowBatMax->value());
+    settings->setValue("sPow/spBatMin",ui->staticPowBatMin->value());
+    settings->setValue("sPow/spBatSlp",ui->staticPowSleep->value());
+
+    settings->setValue("spCaliDiff",ui->spCaliDiff->value());
+
+    settings->setValue("chkRandomBal",ui->chkRandomBal->isChecked());
 
 
     settings->deleteLater();    
@@ -228,10 +247,20 @@ int frmSettings::load_ui() {
     ui->bsBatIdx2->setValue(config.bsBatIdx2Set);
     ui->chkResBox->setChecked(config.bsResChk);
 
-    ui->ledit_BalSetDir->setText(config.balSetDir);
-
     ui->ledit_jlinkSn1->setText(config.jlinkSn1);
     ui->ledit_jlinkSn2->setText(config.jlinkSn2);
+
+    ui->chkStaticPowEn->setChecked(config.spSPChk);
+    ui->staticPowSrcZero->setValue(config.spSrcZero);
+    ui->staticPowSrcMax->setValue(config.spSrcMax);
+    ui->staticPowSrcMin->setValue(config.spSrcMin);
+    ui->staticPowBatMax->setValue(config.spBatMax);
+    ui->staticPowBatMin->setValue(config.spBatMin);
+    ui->staticPowSleep->setValue(config.spBatSlp);
+
+    ui->spCaliDiff->setValue(config.spCaliDiff);
+
+    ui->chkRandomBal->setChecked(config.chkRandomBal);
 
     return 0;
 }
@@ -366,38 +395,11 @@ void frmSettings::on_pB_BatSimRegister_clicked()
 }
 
 
-void frmSettings::on_pB_FindBalSet_clicked()
-{
-    QString runPath = QCoreApplication::applicationDirPath();//获取项目的根路径
-    QString setPath = runPath + "/Data/";
-    QString binFileDirTemp = QFileDialog::getOpenFileName(this,tr("选择液冷均衡配置"),setPath,"Text Files(bal52config.csv)",nullptr,QFileDialog::DontResolveSymlinks);
-    if(!binFileDirTemp.isEmpty())
-    {
-        ui->ledit_BalSetDir->setText(binFileDirTemp);
-    }
-
-    qDebug()<<tr("均衡配置文件文件路径：") << binFileDirTemp;
-}
-
-void frmSettings::on_pB_EditBalSet_clicked()
-{
-    balSettingDialog *d = new balSettingDialog(ui->ledit_BalSetDir->text());
-    d->exec();
-    d->raise();
-    d->deleteLater();
-}
-
 void frmSettings::on_bmuHwVer_currentTextChanged(const QString &arg1)
 {
     if(arg1.startsWith("BMU-KB52SA(液冷)")){
-        ui->ledit_BalSetDir->setEnabled(true);
-        ui->pB_FindBalSet->setEnabled(true);
-        ui->pB_EditBalSet->setEnabled(true);
         ui->cluster_52->setVisible(true);
     }else{
-        ui->ledit_BalSetDir->setEnabled(false);
-        ui->pB_FindBalSet->setEnabled(false);
-        ui->pB_EditBalSet->setEnabled(false);
         ui->chkFlashx2->setCheckState(Qt::Unchecked);
         ui->chkCaliTest->setCheckState(Qt::Unchecked);
         ui->cluster_52->setVisible(false);
@@ -536,3 +538,15 @@ bool frmSettings::eventFilter(QObject *obj,QEvent *e)
     }
     return QWidget::eventFilter(obj, e);
 }
+
+void frmSettings::on_chkStaticPowEn_stateChanged(int arg1)
+{
+    Q_UNUSED(arg1);
+    if(ui->chkStaticPowEn->checkState() == Qt::Checked){
+        ui->grpStaticPow->setEnabled(true);
+    }else{
+        ui->grpStaticPow->setEnabled(false);
+    }
+}
+
+

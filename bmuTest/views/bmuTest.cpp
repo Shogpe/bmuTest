@@ -104,7 +104,8 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
              << tr("指拨测试")
              << tr("IO测试");
 
-    for (int i = 0; i < treeList.count(); ++i) {
+    for (int i = 0; i < treeList.count(); ++i)
+    {
         QStandardItem* itemgroup = new QStandardItem(treeList.at(i));
         itemProject->appendRow(itemgroup);
         itemgroup->setCheckable(true);
@@ -117,6 +118,23 @@ bmuTest::bmuTest(QWidget* parent) : QWidget(parent), ui(new Ui::bmuTest) {
     //    ui->tableBMU->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     ui->treeView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
     ui->treeView->expandAll();
+
+    ui->gp_CtrlPower->setEnabled(false);
+
+    pld = new CtrlPowerSource;
+    connect(pld, &CtrlPowerSource::LogMsg, this, &bmuTest::log_to_widget);
+    connect(pld, &CtrlPowerSource::LogClear, this, [this](){ui->logWindow->clear();});
+    connect(m_worker, &TestWorker::pldCtrlOn, pld, [this](){pld->startPld();}, Qt::DirectConnection);
+    connect(m_worker, &TestWorker::pldCtrlOff, pld, [this](){pld->stopPld();}, Qt::DirectConnection);
+
+    connect(pld, &CtrlPowerSource::commStatChanged, this, &bmuTest::commPortStat);
+//    connect(this, &QSpinBox::valueChanged, pld, [this](int val){pld->setId(val);});
+    connect(ui->sp_pldVolt, QOverload<const double>::of(&QDoubleSpinBox::valueChanged), pld, &CtrlPowerSource::setVoltConfig);
+    connect(ui->sp_pldCurr, QOverload<const double>::of(&QDoubleSpinBox::valueChanged), pld, &CtrlPowerSource::setCurrConfig);
+    pld->setVoltConfig(ui->sp_pldVolt->value());
+    pld->setCurrConfig(ui->sp_pldCurr->value());
+    m_worker->pld = pld;
+
 }
 
 bmuTest::~bmuTest() {
@@ -127,7 +145,7 @@ bmuTest::~bmuTest() {
     if (timer->isActive()) timer->stop();
     m_thread->quit();
     m_thread->wait();
-
+    pld->disconnectPort();
     delete ui;
     qDebug()<<"~bmuTest leave";
 }
@@ -256,6 +274,8 @@ void bmuTest::btn_clicked() {
         ui->Result->setStyleSheet("");
         btn->setObjectName("btnStop");
         btn->setText(tr("停止测试"));
+        ui->gp_CtrlPower->setEnabled(false);
+        ui->chk_CtrlPower->setEnabled(false);
         m_worker->setSN(ui->serial_no->text());
         state = TestWorker::T_INIT;
         emit m_worker->startTest();
@@ -415,6 +435,8 @@ void bmuTest::testDone(int state, int error) {
             }
             ui->btnStart->setObjectName("btnStart");
             ui->btnStart->setText(tr("开始测试"));
+            ui->gp_CtrlPower->setEnabled(true);
+            ui->chk_CtrlPower->setEnabled(true);
             state = TestWorker::T_EXIT;
             ui->serial_no->clear();
             ui->serial_no->setFocus();
@@ -473,6 +495,130 @@ void bmuTest::on_pb_debug_clicked()
 }
 
 
+
+
+
+
+void bmuTest::on_serial_no_returnPressed()
+{
+    if(ui->btnStart->text().startsWith("开始测试")&&(!ui->serial_no->text().isEmpty()))
+    {
+        ui->btnStart->click();
+    }
+}
+
+
+void bmuTest::on_chk_CtrlPower_stateChanged(int arg1)
+{
+    if(arg1 == 0)
+    {
+        ui->gp_CtrlPower->setEnabled(false);
+        m_worker->setSrcSpTest(false);
+    }
+    else
+    {
+        ui->gp_CtrlPower->setEnabled(true);
+        m_worker->setSrcSpTest(true);
+    }
+}
+
+
+
+
+
+
+void bmuTest::on_pb_searchCom_clicked()
+{
+    ui->gp_CtrlPower->setEnabled(false);
+    ui->btnStart->setEnabled(false);
+    comList = QSerialPortInfo::availablePorts();
+    ui->cb_com->clear();
+    foreach(QSerialPortInfo info , comList)
+    {
+        ui->cb_com->addItem(info.portName());
+    }
+    ui->gp_CtrlPower->setEnabled(true);
+
+    ui->btnStart->setEnabled(true);
+}
+
+void bmuTest::on_pb_connectPLD_clicked()
+{
+    ui->gp_CtrlPower->setEnabled(false);
+    ui->btnStart->setEnabled(false);
+    pld->setDevIdx(ui->cb_PldIdx->currentIndex());
+    pld->setPortName(ui->cb_com->currentText());
+    if(pld->connectPort())
+    {
+        ui->cb_com->setEnabled(false);
+        ui->pb_searchCom->setEnabled(false);
+    }
+    ui->gp_CtrlPower->setEnabled(true);
+    ui->btnStart->setEnabled(true);
+}
+
+
+void bmuTest::on_pb_disconnectPLD_clicked()
+{
+    ui->gp_CtrlPower->setEnabled(false);
+    ui->btnStart->setEnabled(false);
+    if(pld->disconnectPort())
+    {
+        ui->cb_com->setEnabled(true);
+        ui->pb_searchCom->setEnabled(true);
+    }
+    ui->gp_CtrlPower->setEnabled(true);
+    ui->btnStart->setEnabled(true);
+}
+
+
+void bmuTest::on_pb_readPldTest_clicked()
+{
+    ui->gp_CtrlPower->setEnabled(false);
+    ui->btnStart->setEnabled(false);
+    ui->pb_readPldTest->setEnabled(false);
+    pld->readTest();
+    ui->pb_readPldTest->setEnabled(true);
+    ui->gp_CtrlPower->setEnabled(true);
+    ui->btnStart->setEnabled(true);
+}
+
+void bmuTest::commPortStat(bool stat)
+{
+    ui->gp_CtrlPower->setEnabled(false);
+    ui->btnStart->setEnabled(false);
+    if(stat)
+    {
+        ui->lb_portStat->setText(tr("已连接"));
+        ui->lb_portStat->setStyleSheet("color:darkGreen");
+    }
+    else
+    {
+        ui->lb_portStat->setText(tr("未连接"));
+        ui->lb_portStat->setStyleSheet("color:black");
+    }
+    ui->gp_CtrlPower->setEnabled(true);
+    ui->btnStart->setEnabled(true);
+}
+
+void bmuTest::on_pb_startPld_clicked()
+{
+    ui->gp_CtrlPower->setEnabled(false);
+    ui->btnStart->setEnabled(false);
+    pld->startPld();
+    ui->gp_CtrlPower->setEnabled(true);
+    ui->btnStart->setEnabled(true);
+}
+
+
+void bmuTest::on_pb_stopPld_clicked()
+{
+    ui->gp_CtrlPower->setEnabled(false);
+    ui->btnStart->setEnabled(false);
+    pld->stopPld();
+    ui->gp_CtrlPower->setEnabled(true);
+    ui->btnStart->setEnabled(true);
+}
 
 
 

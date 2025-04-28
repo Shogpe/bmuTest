@@ -13,6 +13,11 @@
 #include "frmbalancebox/frmbalancebox.h"
 #include "ioDialog.h"
 #include "ledindicator/ledindicator.h"
+#include <QSerialPortInfo>
+#include <QSerialPort>
+#include "ctrlpowersource.h"
+
+
 
 namespace Ui {
 class bmuTest;
@@ -47,6 +52,10 @@ class bmuTest : public QWidget {
     int isStop;     // 退出当前测试
     int isAborted;  // 退出测试状态
                     //中间数据
+
+    QList<QSerialPortInfo> comList;
+    CtrlPowerSource* pld;
+
     void treeItem_checkAllChild(QStandardItem *item, bool check);
     void treeItem_checkAllChild_recursion(QStandardItem *item, bool check);
     void treeItem_CheckChildChanged(QStandardItem *item);
@@ -62,9 +71,27 @@ class bmuTest : public QWidget {
     void treeItemChanged(QStandardItem *item);
     void on_pb_debug_clicked();
 
-   public slots:
+    void on_serial_no_returnPressed();
+
+    void on_chk_CtrlPower_stateChanged(int arg1);
+
+    void on_pb_searchCom_clicked();
+
+    void on_pb_connectPLD_clicked();
+
+    void on_pb_disconnectPLD_clicked();
+
+    void on_pb_readPldTest_clicked();
+
+    void on_pb_startPld_clicked();
+
+    void on_pb_stopPld_clicked();
+
+
+public slots:
     void log_to_widget(QString text, int error = 0);
     void testDone(int state, int ok);
+    void commPortStat(bool stat);
    signals:
     void doTest(int);
     void doFlashOnly();

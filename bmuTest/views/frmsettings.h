@@ -77,10 +77,20 @@ class frmSettings : public QDialog {
         int     bsBatIdx2Set;
         bool    bsResChk;
 
-        QString balSetDir;
-
         QString jlinkSn1;
         QString jlinkSn2;
+
+        bool   spSPChk;
+        double spSrcZero;
+        double spSrcMax;
+        double spSrcMin;
+        double spBatMax;
+        double spBatMin;
+        double spBatSlp;
+
+        double spCaliDiff;
+
+        bool chkRandomBal;
     };
     int exec();
 
@@ -108,11 +118,7 @@ class frmSettings : public QDialog {
 
     void on_pB_BatSimRegister_clicked();
 
-    void on_pB_FindBalSet_clicked();
-
     void on_bmuHwVer_currentTextChanged(const QString &arg1);
-
-    void on_pB_EditBalSet_clicked();
 
     void on_chkFlash_stateChanged(int arg1);
 
@@ -132,7 +138,10 @@ class frmSettings : public QDialog {
 
     void on_bsResIdx2_valueChanged(int arg1);
 
-   private:
+    void on_chkStaticPowEn_stateChanged(int arg1);
+
+
+private:
     Ui::frmSettings *ui;
     Setting config;
 

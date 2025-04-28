@@ -9,6 +9,7 @@
 #include "drivers/ECan/ECanClass.h"
 #include "frmsettings.h"
 #include "simulator.h"
+#include "ctrlpowersource.h"
 
 typedef union{
     struct{
@@ -73,6 +74,10 @@ typedef struct {
 
     uint16_t boma;
     uint16_t addr;
+
+    double spSrcPow_mA;
+    double spBatPow_mA;
+
 } BMU_DATA_T;
 //系统支持的最大BMU模拟量个数(用于存储长度定义)
 #define SYS_MAX_BmuNum       60  //最大支持60个
@@ -146,11 +151,14 @@ class TestWorker : public QObject {
     BMU_DATA_T bmu1_data;   //标准板1数据
     BMU_DATA_T bmu2_data;   //标准板2数据 或 模拟电池数据
 
+    double staticPowSrcmA;   //直流源静态电流
+    double staticPowBatmA;   //电池静态电流
 
     QStringList table;
 
+    CtrlPowerSource* pld;
 
-    QList<QByteArray>* balCmdList;
+    QList<QByteArray> balCmdList;
     Bat_Simulator *batSim = nullptr;
 
    private:
@@ -160,6 +168,7 @@ class TestWorker : public QObject {
     int isStop;  // 退出测试状态
     int is_error;
 
+    bool isSrcSpTest = false;
     //============================================方法============================================
    public:
     //------------------------------条码相关------------------------------
@@ -169,9 +178,11 @@ class TestWorker : public QObject {
     //------------------------------报告相关------------------------------
 #define INDX_STR(indx)      (QString("%1").arg(indx, 2, 10, QLatin1Char('0')))
 #define TEMP_STR(temp)      (QString::number(temp,'f',2))
+#define SPOW_STR(spow)      (QString::number(spow,'f',2))
 #define VOLT_STR(volt)      (QString::number(volt,'f',4))
 #define CURR_STR(curr)      (QString::number(curr,'f',2))
 #define STAT_STR(stat)      ("0x"+QString::number(stat, 16))
+#define IO_STAT_CHANGE_STR(stat1,stat2)    ("0x"+QString::number(stat1, 16) + "-->" + "0x"+QString::number(stat2, 16))
 #define PWM_TEST_STR(pwm1,pwm2)   (QString::number(pwm1)+'%' + " , " + QString::number(pwm2)+'%')
 #define PWM_STD_STR(pwm)   (QString::number(pwm)+'%')
 #define FIRE_STAT(stat)     (stat?QString("开路"):QString("闭合"))
@@ -193,6 +204,7 @@ class TestWorker : public QObject {
     int close_bat_sim();
     int disconnect_bat_sim();
 
+    void setSrcSpTest(bool b) {isSrcSpTest = b;}
 
     //------------------------------与BMU通信---------------------------------
     private:
@@ -213,6 +225,7 @@ class TestWorker : public QObject {
 
     bool Pro0_cell_volt_calibration(uint8_t addr, double tarVolt);
     bool Pro1_cell_volt_calibration(uint8_t addr, double tarVolt);
+    bool Pro1_cell_volt_calibration_clear(uint8_t addr);
 
     bool Pro1_Write_Sn(uint8_t addr);
 
@@ -239,6 +252,7 @@ class TestWorker : public QObject {
 
     bool get_volt_temp_num();
 
+    void set_afe_sleep(uint8_t addr, bool flg);//flg == true sleep
     void io_test_ctrl(uint8_t addr,bool mode, bool ptp);
 
     //------------------------------signals---------------------------------
@@ -248,6 +262,8 @@ class TestWorker : public QObject {
     void done(int state, int error);
     void update_data(int mode, int value, int countdown);
 
+    void pldCtrlOn(void);
+    void pldCtrlOff(void);
 
     //------------------------------实现测试功能的槽函数---------------------------------
    public slots:

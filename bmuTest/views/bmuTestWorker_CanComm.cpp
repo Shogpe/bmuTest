@@ -353,6 +353,39 @@ bool TestWorker::Pro1_cell_volt_calibration(uint8_t addr, double tarVolt) {
     }
 }
 
+bool TestWorker::Pro1_cell_volt_calibration_clear(uint8_t addr) {
+
+    if(!(cfg.test.batSimEn&&batSimRequire))
+    {
+        return true;//非电池模拟器，跳过校准
+    }
+
+    can_message_t msg;
+
+    msg.id = Pro1_gen_id(0xd0,0xf1,addr,0x00,1);
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+    memset(msg.data, 0, msg.dlc);
+    msg.data[0] = 0xB5;
+    msg.data[1] = 0xAA;
+    msg.data[2] = 0x55;
+
+
+    msg.data[3] = 0x00;
+    msg.data[4] = 0x00;
+
+    msg.data[5] = 0x00;
+    msg.data[6] = 0x00;
+    msg.data[7] = 0x00;
+
+
+    msg_send(tr("清除校准参数成功"),MSG_OK);
+    m_mutex.lock();
+    m_can->Write(msg);//no replay
+    m_mutex.unlock();
+    return true;
+}
 
 //输入： BMU地址、均衡模式、开启通道、均衡方向（不用设置ptp，除停止外，默认广播）
 void TestWorker::Pro0_set_bal_mode(uint8_t addr, uint8_t mode, uint8_t ch , uint8_t dir) {
@@ -742,7 +775,7 @@ bool TestWorker::Pro1_parseData(can_message_t& msg, BMU_DATA_T& data) {
                 break;
 
                             // 0x41断线状态
-                case BMSP_VALUE_BMU_OW_STATUS:
+                case BMSP_MSG_CELL_WIRE_STATUS:
                     pBmuData->Ubreak = 0;
                     pBmuData->Ubreak |= ((uint64_t)pu8ToU16(&CanPacket.u8Data[0])&0xff)<<0;
                     pBmuData->Ubreak |= ((uint64_t)pu8ToU16(&CanPacket.u8Data[2])&0xff)<<16;
@@ -947,6 +980,7 @@ void TestWorker::Pro1_set_u16_value(uint8_t addr, uint16_t type, std::vector<uin
         msg.data[6] = (cmd.at(3) >> 8) & 0xFF;
         msg.data[7] = cmd.at(3) & 0xFF;
         m_mutex.lock();
+//        print_frame(msg);
         if (m_can->Write(msg) == STATUS_OK) {
             do {
                 if (m_can->Read(msg, 500) == 1) {
@@ -963,6 +997,7 @@ void TestWorker::Pro1_set_u16_value(uint8_t addr, uint16_t type, std::vector<uin
                 break;  // 处理完毕退出循环
             } while (true);
         }
+
         m_mutex.unlock();
     }
 }
@@ -1177,6 +1212,39 @@ void TestWorker::set_bal_stop(){
         bmu52BalIdx_T idX_t = {{0}};
         bmu52Baldrc_T drX_t = {{0}};
         Pro2_set_bal_mode(0x00,MODE_STOP,idX_t,drX_t);
+    }
+}
+
+//通用休眠命令
+void TestWorker::set_afe_sleep(uint8_t addr, bool flg){
+    uint16_t u16Op;
+    if(flg){
+        u16Op = 0xAA55;
+    }else{
+        u16Op = 0xAA00;
+    }
+
+    if(BMU_TYPE("BMU3.0")){
+
+    }else if(BMU_TYPE("BMU-KB16SA(MOS矩阵主动均衡)")){
+        std::vector<uint16_t> cmd;
+        cmd.clear();
+        cmd.push_back(uint16_t(u16Op));
+        cmd.push_back(uint16_t(0));
+        cmd.push_back(uint16_t(0));
+        Pro0_set_u16_value(addr, 0x204, cmd, 1);
+    }else if(BMU_TYPE("BMU-KB16SA+(并充)")||BMU_TYPE("BMU-KB52SA(液冷)")){
+        std::vector<uint16_t> cmd;
+        cmd.clear();
+        cmd.push_back((uint16_t)(0xA200|uint8_t(u16Op>>8)));
+        cmd.push_back((uint16_t)(((u16Op&0xFF)<<8)));
+        cmd.push_back((uint16_t)(0x0000));
+        cmd.push_back((uint16_t)(0x0000));
+        Pro1_set_u16_value(addr, 0xD0, cmd, 0);
+//        Debug "sleep"
+//        Debug >>  "18D0F1FF:A2 AA 55 00 00 00 00 00 "
+//        Debug "wakeUp"
+//        Debug >>  "18D0F1FF:A2 55 AA 00 00 00 00 00 "
     }
 }
 
