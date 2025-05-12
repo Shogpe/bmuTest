@@ -78,6 +78,7 @@ typedef struct {
     double spSrcPow_mA;
     double spBatPow_mA;
 
+    double voltCali[64];
 } BMU_DATA_T;
 //系统支持的最大BMU模拟量个数(用于存储长度定义)
 #define SYS_MAX_BmuNum       60  //最大支持60个
@@ -179,6 +180,7 @@ class TestWorker : public QObject {
 #define INDX_STR(indx)      (QString("%1").arg(indx, 2, 10, QLatin1Char('0')))
 #define TEMP_STR(temp)      (QString::number(temp,'f',2))
 #define SPOW_STR(spow)      (QString::number(spow,'f',2))
+#define STDSPOW_STR(spow)   ("≤ " + QString::number(spow,'f',2))
 #define VOLT_STR(volt)      (QString::number(volt,'f',4))
 #define CURR_STR(curr)      (QString::number(curr,'f',2))
 #define STAT_STR(stat)      ("0x"+QString::number(stat, 16))

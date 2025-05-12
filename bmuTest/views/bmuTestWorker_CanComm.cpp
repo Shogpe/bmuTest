@@ -811,6 +811,35 @@ bool TestWorker::Pro1_parseData(can_message_t& msg, BMU_DATA_T& data) {
                     //qDebug()<<QString("收到A00pack 电压 %1 - %2").arg(offset_id).arg(offset_id+4);
                 }
                 break;
+
+                case 0xA0:
+                case 0xA1:
+                case 0xA2:
+                case 0xA3:
+                case 0xA4:
+                case 0xA5:
+                case 0xA6:
+                case 0xA7:
+                case 0xA8:
+                case 0xA9:
+                case 0xAA:
+                case 0xAB:
+                case 0xAC:
+                case 0xAD:
+                case 0xAE:
+                case 0xAF:{
+                    uint16_t offset_id = (value_type - 0xA0) * 4U;
+                    uint16_t loop = MIN(SYS_MAX_BMU_CellNum - offset_id, 4);
+                    for (uint8_t i = 0; i < loop; i++) {
+                        if (i + offset_id >= SYS_MAX_BMU_CellNum) break;
+                        pBmuData->voltCali[i + offset_id] = pu8ToU16(&CanPacket.u8Data[2 * i]) / 10000.0;
+                        if(fabs(pBmuData->voltCali[i + offset_id] - 1) >= 0.5)
+                        {
+                            pBmuData->voltCali[i + offset_id] = 0;
+                        }
+                    };
+
+                }break;
             }
         }
     } while (0);
@@ -1272,7 +1301,7 @@ bool TestWorker::read_bmu_all_data(uint8_t addr, BMU_DATA_T& data) {
         msg.data[0] = 0xA1;
         msg.data[3] = 0x0f;
         msg.data[4] = 0x0f;
-
+        msg.data[7] = 0x10;
         if (m_can->Write(msg) == STATUS_OK) {
             do {
                 if (m_can->Read(msg, 500) == 1) {

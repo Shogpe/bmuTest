@@ -167,12 +167,23 @@ int TestWorker::gen_report() {
     data["max_balance_i"] = QString::number(cfg.max_balance_i);
     data["set_balance_i"] = QString::number(cfg.set_balance_i);
 
-    data["min_spSrc_i"] = QString::number(cfg.spSrcMin);
-    data["max_spSrc_i"] = QString::number(cfg.spSrcMax);
-    data["min_spBat_i"] = QString::number(cfg.spBatMin);
-    data["max_spBat_i"] = QString::number(cfg.spBatMax);
-    data["set_spSrcZero_i"] = QString::number(cfg.spSrcZero);
-    data["max_spBatSlp_i"] = QString::number(cfg.spBatSlp);
+//    data["min_spSrc_i"] = QString::number(cfg.spSrcMin);
+//    data["max_spSrc_i"] = QString::number(cfg.spSrcMax);
+//    data["min_spBat_i"] = QString::number(cfg.spBatMin);
+//    data["max_spBat_i"] = QString::number(cfg.spBatMax);
+//    data["set_spSrcZero_i"] = QString::number(cfg.spSrcZero);
+//    data["max_spBatSlp_i"] = QString::number(cfg.spBatSlp);
+
+
+    QString caliStr = "";
+    for(int i = 0; i < current_vol_num; i++)
+    {
+        if(test_data.voltCali[i] != 0)
+        {
+            caliStr += QString("<p> %1#电压校准参数： %2</p>\n").arg(INDX_STR(i+1)).arg(VOLT_STR(test_data.voltCali[i]));
+        }
+    }
+    data["calibration_para"] = caliStr;
 
     Mustache::Renderer renderer;
     Mustache::QtVariantContext context(data);
@@ -657,7 +668,7 @@ void TestWorker::slotAIcheck() {
                  .arg(SPOW_STR(cfg.spSrcMax))
                  .arg(SPOW_STR(cfg.spSrcMin)), is_error);
         }
-        add_report(tr("BMU电源静态功耗"),"-",SPOW_STR(test_data.spSrcPow_mA),"-",is_error);
+        add_report(tr("BMU电源静态功耗"),STDSPOW_STR(cfg.spSrcMax),SPOW_STR(test_data.spSrcPow_mA),"-",is_error);
     }
 
 
@@ -784,6 +795,14 @@ void TestWorker::slotAIcheck() {
         }
 
         msg_send(tr("模拟量测试开始..."));
+
+        for(int i = 0; i < current_vol_num; i++)
+        {
+            if( test_data.voltCali[i] != 0 )
+            {
+                msg_send(tr("通道%1，校准参数：%2").arg(INDX_STR(i+1)).arg(VOLT_STR(test_data.voltCali[i])));
+            }
+        }
 
         //电压相关内容测区间内的最高电压和最低电压,包含0则重测校准电压
         for(int testCnt = 0; testCnt<2; testCnt++){
@@ -943,7 +962,7 @@ void TestWorker::slotAIcheck() {
                          .arg(TEMP_STR(diff)));
             } while (0);
 
-            add_report(tr("%1#极柱").arg(i + 1),TEMP_STR(bmu2_data.Tpole[i]),TEMP_STR(test_data.Tpole[i]),TEMP_STR(diff),is_error);
+            add_report(tr("%1#极柱温度").arg(i + 1),TEMP_STR(bmu2_data.Tpole[i]),TEMP_STR(test_data.Tpole[i]),TEMP_STR(diff),is_error);
         }
 
         for(int idx = 0; idx < current_vol_num; idx++){
@@ -968,6 +987,15 @@ void TestWorker::slotAIcheck() {
         }
 
     }else{
+
+        read_bmu_all_data(current_addr, test_data);
+        for(int i = 0; i < current_vol_num; i++)
+        {
+            if( test_data.voltCali[i] != 0 )
+            {
+                msg_send(tr("通道%1，校准参数：%2").arg(INDX_STR(i+1)).arg(VOLT_STR(test_data.voltCali[i])));
+            }
+        }
         msg_send(tr("模拟量测试开始..."));
 
         is_error = 0;
@@ -1130,7 +1158,7 @@ void TestWorker::slotAIcheck() {
                 msg_send(tr("极柱温度%1合格:待测值%2,标准值%3,差值 %4").arg(INDX_STR(i + 1)).arg(TEMP_STR(test_data.Tpole[i])).arg(TEMP_STR(bmu2_data.Tpole[i])).arg(TEMP_STR(diff)),MSG_OK);
             } while (0);
 
-            add_report(tr("%1#极柱").arg(i + 1),
+            add_report(tr("%1#极柱温度").arg(i + 1),
                        TEMP_STR(bmu2_data.Tpole[i]),TEMP_STR(test_data.Tpole[i]),TEMP_STR(diff),is_error);
         }
 
@@ -1173,7 +1201,7 @@ void TestWorker::slotAIcheck() {
                  .arg(SPOW_STR(cfg.spBatMax))
                  .arg(SPOW_STR(cfg.spBatMin)), is_error);
         }
-        add_report(tr("AFE静态功耗"),"-",SPOW_STR(test_data.spBatPow_mA),"-",is_error);
+        add_report(tr("AFE静态功耗"),STDSPOW_STR(cfg.spBatMax),SPOW_STR(test_data.spBatPow_mA),"-",is_error);
 
         msg_send(tr("AFE采样芯片休眠静态功耗测试..."),0);
 #if SLEEP_BY_CUT_POWER_SUPPLY
@@ -1210,16 +1238,16 @@ void TestWorker::slotAIcheck() {
                          .arg(INDX_STR(idx+1))
                          .arg(SPOW_STR(batCurrForSP[idx]))
                          .arg(SPOW_STR(cfg.spBatSlp)), is_error);
-                add_report(tr("afe休眠功耗异常"),tr("通道号：%1").arg(INDX_STR(idx+1)),SPOW_STR(batCurrForSP[idx]),"-",is_error);
+                add_report(tr("%1#AFE休眠功耗异常").arg(INDX_STR(idx+1)),STDSPOW_STR(cfg.spBatSlp),SPOW_STR(batCurrForSP[idx]),"-",is_error);
             }
             else
             {
                 is_error = 0;
-                msg_send(tr("afe芯片休眠功耗[正常]: 通道号%1, 测试值%2, 最大允许%3")
+                msg_send(tr("AFE芯片休眠功耗[正常]: 通道号%1, 测试值%2, 最大允许%3")
                          .arg(INDX_STR(idx+1))
                          .arg(SPOW_STR(batCurrForSP[idx]))
                          .arg(SPOW_STR(cfg.spBatSlp)), is_error);
-                add_report(tr("afe休眠功耗正常"),tr("通道号：%1").arg(INDX_STR(idx+1)),SPOW_STR(batCurrForSP[idx]),"-",is_error);
+                add_report(tr("%1#AFE休眠功耗正常").arg(INDX_STR(idx+1)),STDSPOW_STR(cfg.spBatSlp),SPOW_STR(batCurrForSP[idx]),"-",is_error);
             }
         }
 
