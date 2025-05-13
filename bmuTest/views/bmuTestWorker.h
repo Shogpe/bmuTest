@@ -227,6 +227,7 @@ class TestWorker : public QObject {
 
     bool Pro0_cell_volt_calibration(uint8_t addr, double tarVolt);
     bool Pro1_cell_volt_calibration(uint8_t addr, double tarVolt);
+    bool Pro1_cell_volt_single_calibration(uint8_t addr, uint8_t chl, double tarVolt, double activityVolt);
     bool Pro1_cell_volt_calibration_clear(uint8_t addr);
 
     bool Pro1_Write_Sn(uint8_t addr);

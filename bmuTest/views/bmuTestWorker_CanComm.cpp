@@ -353,6 +353,64 @@ bool TestWorker::Pro1_cell_volt_calibration(uint8_t addr, double tarVolt) {
     }
 }
 
+bool TestWorker::Pro1_cell_volt_single_calibration(uint8_t addr,uint8_t chl, double tarVolt, double activityVolt) {
+
+    if(!(cfg.test.batSimEn&&batSimRequire))
+    {
+        return true;//非电池模拟器，跳过校准
+    }
+
+    union
+    {
+        uint16_t word;
+        uint8_t  buf[2];
+    } u16Temp;
+
+
+    can_message_t msg;
+
+    msg.id = Pro1_gen_id(0xd0,0xf1,addr,0x00,1);
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+    memset(msg.data, 0, msg.dlc);
+    msg.data[0] = 0xB2;
+    msg.data[1] = 0xAA;
+    msg.data[2] = chl;
+
+    int retryCnt = 5;
+    float volt,curr;
+
+    while(retryCnt-->0){
+        batSim->GetVoltCurrent(chl,volt,curr,tarVolt);
+        QThread::msleep(100);
+        if(fabs(tarVolt-double(volt))<=0.003 && fabs(activityVolt-double(volt))<=(cfg.spCaliDiff/1000)){
+            //电压稳定
+            u16Temp.word = uint16_t(volt*1000);
+            msg.data[3] = u16Temp.buf[1];
+            msg.data[4] = u16Temp.buf[0];
+
+            break;
+        }
+        msg_send(tr("差值：tarVolt:%1 simvolt%2 bmuvolt%3").arg(double(tarVolt)).arg(double(volt)).arg(double(activityVolt)),MSG_OK);
+    }
+    if(retryCnt <= 0){
+        //电池配置失败
+        return false;
+    }else{
+        //电池配置成功
+        m_mutex.lock();
+        m_can->Write(msg);//no replay
+        m_mutex.unlock();
+        //------------------------------------
+        msg_send(tr("通道：%1 ，基准电压回读值：%2").arg(chl+1).arg(double(volt)),MSG_OK);
+        //msg_send("下发指令-->" ,MSG_OK);
+        print_frame(msg);
+        //------------------------------------
+        return true;
+    }
+}
+
 bool TestWorker::Pro1_cell_volt_calibration_clear(uint8_t addr) {
 
     if(!(cfg.test.batSimEn&&batSimRequire))

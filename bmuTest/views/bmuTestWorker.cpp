@@ -703,22 +703,7 @@ void TestWorker::slotAIcheck() {
         double testVolt[2] = {3.0,3.6};
         double diff = 0;
 
-        // 读取待测板 模拟量数据
-        retryCnt = 5;
-        while(retryCnt-->0){
-            // 读取待测板 模拟量数据
-            Sleep(500);
-            memset(&test_data, 0, sizeof(test_data));
-            read_bmu_all_data(current_addr, test_data);
-        }
 
-        for(int idx = 0; idx < current_vol_num; idx++){
-            if(fabs(test_data.Ucell[idx] - stdVolt) > (cfg.spCaliDiff/1000))
-            {
-                msg_send(tr("校准前比对不通过，通道%1，差值:%2").arg(INDX_STR(idx + 1)).arg(VOLT_STR(fabs(test_data.Ucell[idx] - stdVolt))),is_error);
-                is_error = 1;
-            }
-        }
 
         msg_send(tr("BMU采样线状态：%1").arg(STAT_STR(test_data.Ubreak)),0);
         if(test_data.Ubreak > 0)
@@ -744,9 +729,55 @@ void TestWorker::slotAIcheck() {
 
         msg_send(tr("配置基准电压 %1V，下发校准指令...").arg(stdVolt),is_error);
 
-        if(!Pro1_cell_volt_calibration(current_addr,stdVolt)){
-            is_error = 1;
+        for(int idx = 0; idx < current_vol_num; idx++){
+
+            float volt,curr;
+            QThread::msleep(50);
+            batSim->SetVoltCurrent(idx,int(stdVolt*1000));
+
+            int retryCnt = 5;
+            while(retryCnt-->0){
+                batSim->GetVoltCurrent(idx,volt,curr,stdVolt);
+                if(fabs(stdVolt-double(volt))<=0.002){
+                    break;
+                }
+            }
+            if(retryCnt <= 0){
+                is_error = 1;
+                msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(stdVolt).arg(volt),is_error);
+                emit done(T_AI_CHK, is_error);
+                return;
+            }
         }
+
+
+        // 读取待测板 模拟量数据
+        retryCnt = 5;
+        while(retryCnt-->0){
+            // 读取待测板 模拟量数据
+            Sleep(1000);
+            memset(&test_data, 0, sizeof(test_data));
+            read_bmu_all_data(current_addr, test_data);
+        }
+
+        for(int idx = 0; idx < current_vol_num; idx++){
+            if(fabs(test_data.Ucell[idx] - stdVolt) > (cfg.spCaliDiff/1000))
+            {
+                msg_send(tr("校准前比对不通过，通道%1，差值:%2").arg(INDX_STR(idx + 1)).arg(VOLT_STR(fabs(test_data.Ucell[idx] - stdVolt))),is_error);
+                is_error = 1;
+            }
+        }
+
+
+        for(int idx = 0; idx < current_vol_num; idx++)
+        {
+            if(!Pro1_cell_volt_single_calibration(current_addr,idx,stdVolt,test_data.Ucell[idx])){
+                is_error = 1;
+                break;
+            }
+        }
+
+
 
         if(is_error){
             msg_send(tr("校准失败..."),is_error);
@@ -846,7 +877,7 @@ void TestWorker::slotAIcheck() {
             int retryCnt = 5;
             while(retryCnt-->0){
                 // 读取待测板 模拟量数据
-                Sleep(500);
+                Sleep(1000);
                 memset(&test_data, 0, sizeof(test_data));
                 read_bmu_all_data(current_addr, test_data);
             }
@@ -1072,7 +1103,7 @@ void TestWorker::slotAIcheck() {
             }
 
         }else{
-            retryCnt = 2;
+            retryCnt = 5;
             while(retryCnt-->0){
                 // 读取待测板 模拟量数据
                 Sleep(sleeptime);
