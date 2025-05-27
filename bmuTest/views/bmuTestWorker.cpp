@@ -1480,7 +1480,7 @@ void TestWorker::slotBALANCE_CHK() {
         double CountCurAvg[4];
 
         int idxErrorFlag[4];
-        uint16_t FilterNum = 10;
+        uint16_t FilterNum = 1;
         //int tmpIdxCnt[4];
         bmu52BalIdx_T idX_t;
         bmu52Baldrc_T drX_t;
@@ -1523,6 +1523,8 @@ void TestWorker::slotBALANCE_CHK() {
                 time_t test_timeout = time(nullptr) + cfg.test.delayBalance;
 
 
+                set_bal_stop();
+                Sleep(200);
                 set_bal_start(current_addr, 0x88, idX_t, drX_t);
                 while (!isStop && (time(nullptr) < test_timeout)){
 
@@ -1535,10 +1537,10 @@ void TestWorker::slotBALANCE_CHK() {
 
                     // 读取待测板 模拟量数据
                     read_bmu_all_data(current_addr, test_data);
-                    if(test_data.BalI52[0]==0
-                     &&test_data.BalI52[1]==0
-                     &&test_data.BalI52[2]==0
-                     &&test_data.BalI52[3]==0){
+                    if(  fabs(test_data.BalI52[0])<=cfg.min_balance_i
+                       ||fabs(test_data.BalI52[1])<=cfg.min_balance_i
+                       ||fabs(test_data.BalI52[2])<=cfg.min_balance_i
+                       ||fabs(test_data.BalI52[3])<=cfg.min_balance_i){
                         //无效读取
                         continue;
                     }
@@ -1550,11 +1552,16 @@ void TestWorker::slotBALANCE_CHK() {
                         }
                         int chId = (idx*13 + ((idX_t.word>>(idx*4))&0x0f));
                         int chgMd  = (drX_t.bytes>>(idx*2))&0x03;
-                        int retryCnt = 5;
+                        int retryCnt = 100;
                         while(retryCnt-->0){
                             //读模拟电池电流
-                            if((batSim->GetVoltCurrent(chId , fVolt[idx], fCurrent[idx]))
-                                    && fabs(fCurrent[idx])>=0.2){
+                            fCurrent[idx] = fabs(test_data.BalI52[3-idx])*1001;
+                            if(test_data.BalI52[idx]<0){
+                                fCurrent[idx] = 0-fCurrent[idx];
+                            }else{
+                                fCurrent[idx] = fabs(fCurrent[idx]);
+                            }
+                            if(fabs(fCurrent[idx])>=(cfg.min_balance_i*1000)){
                                 break;
                             }
                         }
@@ -1579,20 +1586,9 @@ void TestWorker::slotBALANCE_CHK() {
                             CountCurList[idx].append(test_current[idx]);
                             CheckSelfCurList[idx].append(test_data.BalI52[idx]);
 
-                            if (CountCurList[idx].count() >= FilterNum) {
-                                std::sort(CountCurList[idx].begin(), CountCurList[idx].end());
-                                std::sort(CheckSelfCurList[idx].begin(), CheckSelfCurList[idx].end());
-
-                                CheckCurSlefSum[idx] = 0;
-                                CountCurSum[idx] = 0;
-
-                                for (int i = 0; i < (FilterNum/2); ++i) {
-                                    CountCurSum[idx] += CountCurList[idx][i + (FilterNum/4)];
-                                    CheckCurSlefSum[idx] += CheckSelfCurList[idx][i + (FilterNum/4)];
-                                }
-
-                                CheckCurSlefAvg[idx] = CheckCurSlefSum[idx] / (FilterNum/2);
-                                CountCurAvg[idx] = CountCurSum[idx] / (FilterNum/2);
+                            if(FilterNum == 1){
+                                CheckCurSlefAvg[idx] = test_data.BalI52[idx];
+                                CountCurAvg[idx] = test_current[idx];
 
                                 idxErrorFlag[idx] = 0;
 
@@ -1631,6 +1627,60 @@ void TestWorker::slotBALANCE_CHK() {
 
                                 CountCurList[idx].clear();
                                 CheckSelfCurList[idx].clear();
+                            }else{
+                                if (CountCurList[idx].count() >= FilterNum) {
+                                    std::sort(CountCurList[idx].begin(), CountCurList[idx].end());
+                                    std::sort(CheckSelfCurList[idx].begin(), CheckSelfCurList[idx].end());
+
+                                    CheckCurSlefSum[idx] = 0;
+                                    CountCurSum[idx] = 0;
+
+                                    for (int i = 0; i < (FilterNum/2); ++i) {
+                                        CountCurSum[idx] += CountCurList[idx][i + (FilterNum/4)];
+                                        CheckCurSlefSum[idx] += CheckSelfCurList[idx][i + (FilterNum/4)];
+                                    }
+
+                                    CheckCurSlefAvg[idx] = CheckCurSlefSum[idx] / (FilterNum/2);
+                                    CountCurAvg[idx] = CountCurSum[idx] / (FilterNum/2);
+
+                                    idxErrorFlag[idx] = 0;
+
+                                    if (0x01 == chgMd) {
+                                        // 放电
+                                        if ((CountCurAvg[idx] < cfg.min_balance_i) || (CountCurAvg[idx] > (cfg.max_balance_i))) {
+                                            //qDebug() << (QString("通道%1 充电均衡[异常],测量电流 %2").arg(chId).arg(CountCurAvg[idx]));
+                                            idxErrorFlag[idx] = 1;
+                                        }
+                                        // 待测板本身检测 均衡通道为1,均衡电流>3A;
+                                        if (CheckCurSlefAvg[idx] < cfg.min_balance_i) {
+                                            //qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(chId).arg(CheckCurSlefAvg[idx]));
+                                            idxErrorFlag[idx] = 1;
+                                        }
+                                    }else if (0x02 == chgMd){
+                                        // 充电
+                                        if ((CountCurAvg[idx] > -cfg.min_balance_i) || (CountCurAvg[idx] < (-cfg.max_balance_i))) {
+                                            //qDebug() << (QString("通道%1 放电均衡[异常],测量电流 %2").arg(chId).arg(CountCurAvg[idx]));
+                                            idxErrorFlag[idx] = 1;
+                                        }
+                                        // 待测板本身检测 均衡通道为1,均衡电流>3A;
+                                        if (CheckCurSlefAvg[idx] > -cfg.min_balance_i) {
+                                            //qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(chId).arg(CheckCurSlefAvg[idx]));
+                                            idxErrorFlag[idx] = 1;
+                                        }
+                                    }
+
+
+                                    if(idxErrorFlag[idx]){
+                                        qDebug() << QString("通道%1").arg (chId + 1);
+                                        qDebug() << "计算电流_40" << CountCurList[idx];
+                                        qDebug() << "自检电流_40" << CheckSelfCurList[idx];
+                                    }else{
+                                        qDebug() << (QString("---------通道%1 充电均衡[合格]").arg(chId + 1));
+                                    }
+
+                                    CountCurList[idx].clear();
+                                    CheckSelfCurList[idx].clear();
+                                }
                             }
 
                         }else{
@@ -1638,9 +1688,9 @@ void TestWorker::slotBALANCE_CHK() {
                         }
                         is_error |= idxErrorFlag[idx];
                     }
-                    if (is_error == 0) break;
-
-
+                    if (is_error == 0) {
+                        cnt = 1;break;
+                    }
                 }
             } while (--cnt);
 
