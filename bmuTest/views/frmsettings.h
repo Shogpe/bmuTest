@@ -91,6 +91,8 @@ class frmSettings : public QDialog {
         double spCaliDiff;
 
         bool chkRandomBal;
+
+        bool chkNoFireTest;
     };
     int exec();
 

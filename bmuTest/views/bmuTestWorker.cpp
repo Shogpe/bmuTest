@@ -2019,6 +2019,11 @@ void TestWorker::slotBOMA_CHK() {
 }
 void TestWorker::slotIO_CHK() {
     if(BMU_TYPE("BMU-KB52SA(液冷)")){
+        if(cfg.chkNoFireTest)
+        {
+            emit done(T_IO_CHK, false);
+        }
+
         memset(&test_data, 0, sizeof(test_data));
         read_bmu_all_data(current_addr, test_data);
         init_status = (test_data.Status >> 2) & 0x3;

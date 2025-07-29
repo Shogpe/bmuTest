@@ -121,6 +121,7 @@ int frmSettings::load_config(Setting& cfg) {
 
     cfg.chkRandomBal = settings->value("chkRandomBal","true").toBool();
 
+    cfg.chkNoFireTest = settings->value("chkNoFireTest","false").toBool();
     settings->deleteLater();
     return 0;
 }
@@ -193,6 +194,8 @@ int frmSettings::save_config() {
 
     settings->setValue("chkRandomBal",ui->chkRandomBal->isChecked());
 
+    settings->setValue("chkNoFireTest",ui->chkNoFireTest->isChecked());
+
 
     settings->deleteLater();    
     return 0;
@@ -261,6 +264,8 @@ int frmSettings::load_ui() {
     ui->spCaliDiff->setValue(config.spCaliDiff);
 
     ui->chkRandomBal->setChecked(config.chkRandomBal);
+
+    ui->chkNoFireTest->setChecked(config.chkNoFireTest);
 
     return 0;
 }
