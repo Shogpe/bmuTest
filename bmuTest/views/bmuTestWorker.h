@@ -35,7 +35,8 @@ typedef struct {
     double Udc;
     double Ucell[64];
     double Tcell[64];
-    double Tpole[2];
+    double Tpole[4];
+    bool TpoleExFlag;
     uint64_t Ubreak;
     double Trise;
     uint16_t TriseID;
@@ -245,6 +246,7 @@ class TestWorker : public QObject {
     QString get_version(uint8_t addr);
 
     bool read_bmu_all_data(uint8_t addr, BMU_DATA_T &data);
+    bool read_bmu_only_bal_current(uint8_t addr, BMU_DATA_T &data);
 
     bool set_cell_volt_calibration(uint8_t addr, double tarVolt);
 
@@ -257,6 +259,9 @@ class TestWorker : public QObject {
 
     void set_afe_sleep(uint8_t addr, bool flg);//flg == true sleep
     void io_test_ctrl(uint8_t addr,bool mode, bool ptp);
+
+    //------------------------------其他预处理---------------------------------
+
 
     //------------------------------signals---------------------------------
    signals:

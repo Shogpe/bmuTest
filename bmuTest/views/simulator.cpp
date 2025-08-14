@@ -5,8 +5,11 @@
 #include "qelapsedtimer.h"
 #include "frmsettings.h"
 #include <qmessagebox.h>
+#define WIN32_LEAN_AND_MEAN  // 排除不常用的 Windows 内容
+#include <windows.h>
 #include "DeviceOperateAPI.h"
 #include "qthread.h"
+#include "myhelper.h"
 
 void Bat_Simulator::LoadFunctionPointers() {
     InitDeviceDll = RESOLVE_FUNC(InitDeviceDll, "InitDeviceDll");
@@ -205,13 +208,13 @@ bool Bat_Simulator::GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent,dou
     {
         nBoxID = nBoxID + batId1;
     }
-    QThread::msleep(50);
+    myHelper::Sleep(50);
     if(BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent) == false){
         BatBoxClose(nBoxID);
         BatBoxOpen(nBoxID);
         BatBoxConnect(nBoxID);
         BatBoxSetVoltAndCurr(nBoxID,stdVol,3000);
-        QThread::msleep(100);
+        myHelper::Sleep(100);
         res = BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent);
     }else{
         res = true;
@@ -229,7 +232,7 @@ bool Bat_Simulator::GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent)
     {
         nBoxID = nBoxID + batId1;
     }
-    QThread::msleep(20);
+    myHelper::Sleep(10);
     return BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent);
 }
 

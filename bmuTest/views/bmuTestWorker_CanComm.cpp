@@ -8,7 +8,7 @@
 #include <Qlist>
 #include "can_protocol.h"
 #include "config.h"
-
+#include "myhelper.h"
 
 #ifndef MIN
 #define MIN(a, b) (((a) < (b)) ? (a) : (b))
@@ -136,13 +136,12 @@ bool TestWorker::Pro1_Write_Sn(uint8_t addr){
     can_message_t msg;
 
     uint8_t temp[8] = {0};
-    int retryCnt = 0;
 
     msg.dlc = 8;
     msg.RTR = 0;
     msg.IDE = 1;
 
-    while(retryCnt++ <= 3){
+    for(int retryCnt = 0; retryCnt < 3; retryCnt++){
         qDebug()<<"----第"<<retryCnt<<"次写入条码信息";
         //写入条码
         msg.id = Pro1_gen_id(0xd8,0xf1,addr,0x00,0x01);//D8指令，条码写入指令
@@ -383,7 +382,7 @@ bool TestWorker::Pro1_cell_volt_single_calibration(uint8_t addr,uint8_t chl, dou
 
     while(retryCnt-->0){
         batSim->GetVoltCurrent(chl,volt,curr,tarVolt);
-        QThread::msleep(100);
+        myHelper::Sleep(100);
         if(fabs(tarVolt-double(volt))<=0.003 && fabs(activityVolt-double(volt))<=(cfg.spCaliDiff/1000)){
             //电压稳定
             u16Temp.word = uint16_t(volt*1000);
@@ -692,6 +691,15 @@ bool TestWorker::Pro0_parseData(can_message_t& msg, BMU_DATA_T& data) {
                         pBmuData->Edischg[i + offset_id] = pu8ToU16(&CanPacket.u8Data[2 * i]);
                     };
                 } break;
+
+                case BMSP_VALUE_PTEMP_EXPEND:
+                    msg_send("读取到 BMSP_VALUE_PTEMP_EXPEND");
+                    print_frame(msg);
+                    pBmuData->TpoleExFlag = true;
+                    pBmuData->Tpole[2] = pu8ToI16(&CanPacket.u8Data[0]) / 10.0;
+                    pBmuData->Tpole[3] = pu8ToI16(&CanPacket.u8Data[2]) / 10.0;
+                    break;
+
                 case BMSP_VALUE_BALANCE_STATUS:  // 0x101均衡状态
                     // BMU运行状态-均衡
                     pBmuData->BalanceMode = CanPacket.u8Data[0];
@@ -775,6 +783,13 @@ bool TestWorker::Pro1_parseData(can_message_t& msg, BMU_DATA_T& data) {
                     //qDebug()<<QString("收到A00状态 %1").arg(pBmuData->Status);
                     break;
 
+                case BMSP_MSG_PTEMP_EXPEND:
+                    msg_send("读取到 BMSP_MSG_PTEMP_EXPEND" );
+                    print_frame(msg);
+                    pBmuData->TpoleExFlag = true;
+                    pBmuData->Tpole[2] = (pu8ToI16(&CanPacket.u8Data[0])-500) / 10.0;
+                    pBmuData->Tpole[3] = (pu8ToI16(&CanPacket.u8Data[2])-500) / 10.0;
+                    break;
                             // 0x0A-0x0B 通道电流
                 case BMSP_MSG_BALANCE_SUMMARY_STATUS_3:
                     if(BMU_TYPE("BMU-KB16SA+(并充)"))
@@ -1400,6 +1415,71 @@ bool TestWorker::read_bmu_all_data(uint8_t addr, BMU_DATA_T& data) {
     return ok;
 }
 
+bool TestWorker::read_bmu_only_bal_current(uint8_t addr, BMU_DATA_T &data)
+{
+    bool ok = false;
+
+    can_message_t msg;
+
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+    memset(msg.data, 0, msg.dlc);
+
+    m_mutex.lock();
+
+            //(&test_data == &data)这个条件是用来判断读取的数据是否为标准板
+            //标准板一定是Pro0的板子
+            //并充液冷不使用模拟电池时，这里需要判断一下，避免用错了协议
+    if((BMU_TYPE("BMU-KB16SA+(并充)")||BMU_TYPE("BMU-KB52SA(液冷)"))
+        && (&test_data == &data)){
+        // msg_send("Pro1--读数据");
+        msg.id = Pro1_gen_id(0xd0,0xf1,addr,0x00,0x01);//D0指令，A1读信息
+        memset(msg.data, 0, msg.dlc);
+        msg.data[0] = 0xA1;
+        msg.data[3] = 0x08;
+        msg.data[4] = 0x00;
+        msg.data[7] = 0x00;
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                if (m_can->Read(msg, 500) == 1) {
+                    ok = true;
+                    if (Pro1_parseData(msg, data)) {
+                        continue;
+                    }
+                }
+                if (m_can->GetBufferLen() > 0) continue;
+                break;
+            } while (true);
+        }
+
+    }else{
+        // msg_send("Pro0--读数据");
+        // qDebug()<<"Pro0--读数据";
+        uint16_t command = (BMSP_MSGTYPE_BYTE_GET << 12) | (BMSP_VALUE_BATT_CURR & 0xFFF);
+        msg.id = Pro0_gen_request(addr, 1);
+        msg.data[0] = command >> 8;
+        msg.data[1] = command & 0xFF;
+
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                if (m_can->Read(msg, 500) == 1) {
+                    ok = true;
+                    if (Pro0_parseData(msg, data)) {
+                        continue;
+                    }
+                }
+                if (m_can->GetBufferLen() > 0) continue;
+                break;
+            } while (true);
+        }
+
+    }
+
+    m_mutex.unlock();
+    return ok;
+}
+
 //校准所有单体电压
 bool TestWorker::set_cell_volt_calibration(uint8_t addr, double tarVolt)
 {
@@ -1467,3 +1547,4 @@ void TestWorker::io_test_ctrl(uint8_t addr,bool mode, bool ptp){
         Pro2_io_test_ctrl(addr,mode,ptp);
     }
 }
+

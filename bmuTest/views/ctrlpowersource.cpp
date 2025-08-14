@@ -203,10 +203,9 @@ void CtrlPowerSource::stopPld(void)
     scpiCmdWrite(SCPI_REMOTE,0);
     scpiCmdWrite(SCPI_OUTPUT,"OFF");
 
-    int retryCnt = 20;
     QString voltStr;
 
-    while(retryCnt-->0)
+    for(int retryCnt = 0; retryCnt < 10; retryCnt++)
     {
         if(scpiCmdRead(SCPI_VOLT,voltStr))
         {
@@ -306,8 +305,8 @@ void CtrlPowerSource::startPld(void)
 //        {
 //            emit LogMsg(tr("输出电压不稳定"),1);
 //        }
-        int retryCnt = 20;
-        while(retryCnt-->0)
+
+        for(int retryCnt = 0; retryCnt < 10; retryCnt++)
         {
             if(scpiCmdRead(SCPI_VOLT,voltStr))
             {

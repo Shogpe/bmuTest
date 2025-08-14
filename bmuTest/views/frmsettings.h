@@ -93,6 +93,8 @@ class frmSettings : public QDialog {
         bool chkRandomBal;
 
         bool chkNoFireTest;
+
+        bool chkBalFastTest;
     };
     int exec();
 

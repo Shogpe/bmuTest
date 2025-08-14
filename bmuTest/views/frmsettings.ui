@@ -71,9 +71,9 @@ QGroupBox {
         <property name="geometry">
          <rect>
           <x>0</x>
-          <y>-180</y>
+          <y>-360</y>
           <width>523</width>
-          <height>1311</height>
+          <height>1337</height>
          </rect>
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_4">
@@ -467,6 +467,13 @@ QGroupBox {
               </property>
              </widget>
             </item>
+            <item>
+             <widget class="QCheckBox" name="chkBalFastTest">
+              <property name="text">
+               <string>均衡快速测试</string>
+              </property>
+             </widget>
+            </item>
            </layout>
           </widget>
          </item>
@@ -522,7 +529,7 @@ QGroupBox {
                  <enum>QAbstractSpinBox::NoButtons</enum>
                 </property>
                 <property name="maximum">
-                 <number>99999</number>
+                 <number>15</number>
                 </property>
                </widget>
               </item>

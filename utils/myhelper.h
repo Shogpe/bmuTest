@@ -1,4 +1,4 @@
-#ifndef MYHELPER_H
+﻿#ifndef MYHELPER_H
 #define MYHELPER_H
 
 #include <QtCore>
@@ -145,7 +145,7 @@ class myHelper : public QObject {
     static void Sleep(int msec) {
         QTime dieTime = QTime::currentTime().addMSecs(msec);
         while (QTime::currentTime() < dieTime) {
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
         }
     }
 
