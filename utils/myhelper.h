@@ -187,4 +187,19 @@ class myHelper : public QObject {
     }
 };
 
+#define FOR_RETRY(times)          for(int _retry_cnt_for_macro = 0, _retry_total_for_macro = (times); _retry_cnt_for_macro < _retry_total_for_macro; _retry_cnt_for_macro++)
+#define LAST_RETRY()              (_retry_cnt_for_macro == (_retry_total_for_macro - 1))
+#define RETRY_TIMES_VALUE()       (_retry_cnt_for_macro)
+
+/*
+use this like:
+    FOR_RETRY(5)
+    {
+        doSomething();
+        if(LAST_RETRY())
+        {
+            doOtherthing();
+        }
+    }
+*/
 #endif  // MYHELPER_H

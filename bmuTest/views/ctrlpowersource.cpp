@@ -205,7 +205,7 @@ void CtrlPowerSource::stopPld(void)
 
     QString voltStr;
 
-    for(int retryCnt = 0; retryCnt < 10; retryCnt++)
+    FOR_RETRY(10)
     {
         if(scpiCmdRead(SCPI_VOLT,voltStr))
         {
@@ -306,7 +306,7 @@ void CtrlPowerSource::startPld(void)
 //            emit LogMsg(tr("输出电压不稳定"),1);
 //        }
 
-        for(int retryCnt = 0; retryCnt < 10; retryCnt++)
+        FOR_RETRY(10)
         {
             if(scpiCmdRead(SCPI_VOLT,voltStr))
             {

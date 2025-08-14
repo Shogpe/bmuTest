@@ -141,8 +141,8 @@ bool TestWorker::Pro1_Write_Sn(uint8_t addr){
     msg.RTR = 0;
     msg.IDE = 1;
 
-    for(int retryCnt = 0; retryCnt < 3; retryCnt++){
-        qDebug()<<"----第"<<retryCnt<<"次写入条码信息";
+    FOR_RETRY(3){
+        qDebug()<<"----第"<<RETRY_TIMES_VALUE()<<"次写入条码信息";
         //写入条码
         msg.id = Pro1_gen_id(0xd8,0xf1,addr,0x00,0x01);//D8指令，条码写入指令
         memset(msg.data, 0, msg.dlc);
@@ -271,28 +271,28 @@ bool TestWorker::Pro0_cell_volt_calibration(uint8_t addr, double tarVolt) {
 
     std::vector<uint16_t> cmd;
 
-    int retryCnt = 5;
     float volt,curr;
 
-    while(retryCnt-->0){
+    FOR_RETRY(5)
+    {
         batSim->GetVoltCurrent(0,volt,curr,tarVolt);
         if(fabs(tarVolt-double(volt))<=0.001){
             //电压稳定
             break;
         }
         msg_send(tr("差值：tarVolt:%1 volt%2").arg(double(tarVolt)).arg(double(volt)),MSG_OK);
-    }
-    if(retryCnt <= 0){
-        //电池配置失败
-        return false;
-    }else{
 
-        cmd.push_back(uint16_t(tarVolt*1000));
-        cmd.push_back(uint16_t(0));
-        cmd.push_back(uint16_t(0));
-        Pro0_set_u16_value(addr, BMSP_VALUE_CELL_VOLT_CAL, cmd, 1);
-        return true;
+        if(LAST_RETRY()){
+            //电池配置失败
+            return false;
+        }
     }
+
+    cmd.push_back(uint16_t(tarVolt*1000));
+    cmd.push_back(uint16_t(0));
+    cmd.push_back(uint16_t(0));
+    Pro0_set_u16_value(addr, BMSP_VALUE_CELL_VOLT_CAL, cmd, 1);
+    return true;
 }
 
 bool TestWorker::Pro1_cell_volt_calibration(uint8_t addr, double tarVolt) {
@@ -324,32 +324,30 @@ bool TestWorker::Pro1_cell_volt_calibration(uint8_t addr, double tarVolt) {
     msg.data[3] = u16Temp.buf[1];
     msg.data[4] = u16Temp.buf[0];
 
-    int retryCnt = 5;
     float volt,curr;
 
-    while(retryCnt-->0){
+    FOR_RETRY(5){
         batSim->GetVoltCurrent(0,volt,curr,tarVolt);
         if(fabs(tarVolt-double(volt))<=0.001){
             //电压稳定
             break;
         }
         msg_send(tr("差值：tarVolt:%1 volt%2").arg(double(tarVolt)).arg(double(volt)),MSG_OK);
+        if(LAST_RETRY())
+        {
+            return false;
+        }
     }
-    if(retryCnt <= 0){
-        //电池配置失败
-        return false;
-    }else{
-        //电池配置成功
-        m_mutex.lock();
-        m_can->Write(msg);//no replay
-        m_mutex.unlock();
-        //------------------------------------
-        msg_send(tr("通道：全通道 ，基准电压回读值：%1").arg(double(volt)),MSG_OK);
-        msg_send("下发指令-->" ,MSG_OK);
-        print_frame(msg);
-        //------------------------------------
-        return true;
-    }
+    //电池配置成功
+    m_mutex.lock();
+    m_can->Write(msg);//no replay
+    m_mutex.unlock();
+    //------------------------------------
+    msg_send(tr("通道：全通道 ，基准电压回读值：%1").arg(double(volt)),MSG_OK);
+    msg_send("下发指令-->" ,MSG_OK);
+    print_frame(msg);
+    //------------------------------------
+    return true;
 }
 
 bool TestWorker::Pro1_cell_volt_single_calibration(uint8_t addr,uint8_t chl, double tarVolt, double activityVolt) {
@@ -377,10 +375,9 @@ bool TestWorker::Pro1_cell_volt_single_calibration(uint8_t addr,uint8_t chl, dou
     msg.data[1] = 0xAA;
     msg.data[2] = chl;
 
-    int retryCnt = 5;
     float volt,curr;
 
-    while(retryCnt-->0){
+    FOR_RETRY(5){
         batSim->GetVoltCurrent(chl,volt,curr,tarVolt);
         myHelper::Sleep(100);
         if(fabs(tarVolt-double(volt))<=0.003 && fabs(activityVolt-double(volt))<=(cfg.spCaliDiff/1000)){
@@ -392,22 +389,22 @@ bool TestWorker::Pro1_cell_volt_single_calibration(uint8_t addr,uint8_t chl, dou
             break;
         }
         msg_send(tr("差值：tarVolt:%1 simvolt%2 bmuvolt%3").arg(double(tarVolt)).arg(double(volt)).arg(double(activityVolt)),MSG_OK);
+
+        if(LAST_RETRY())
+        {
+            return false;
+        }
     }
-    if(retryCnt <= 0){
-        //电池配置失败
-        return false;
-    }else{
-        //电池配置成功
-        m_mutex.lock();
-        m_can->Write(msg);//no replay
-        m_mutex.unlock();
-        //------------------------------------
-        msg_send(tr("通道：%1 ，基准电压回读值：%2").arg(chl+1).arg(double(volt)),MSG_OK);
-        //msg_send("下发指令-->" ,MSG_OK);
-        print_frame(msg);
-        //------------------------------------
-        return true;
-    }
+    //电池配置成功
+    m_mutex.lock();
+    m_can->Write(msg);//no replay
+    m_mutex.unlock();
+    //------------------------------------
+    msg_send(tr("通道：%1 ，基准电压回读值：%2").arg(chl+1).arg(double(volt)),MSG_OK);
+    //msg_send("下发指令-->" ,MSG_OK);
+    print_frame(msg);
+    //------------------------------------
+    return true;
 }
 
 bool TestWorker::Pro1_cell_volt_calibration_clear(uint8_t addr) {

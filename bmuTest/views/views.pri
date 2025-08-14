@@ -23,6 +23,7 @@ SOURCES += \
     $$PWD/bmuTest.cpp \
     $$PWD/bmuTestWorker.cpp \
     $$PWD/bmuTestWorker_CanComm.cpp \
+    $$PWD/bmuTestWorker_PreProcess.cpp \
     $$PWD/bomaDialog.cpp \
     $$PWD/can_protocol.cpp \
     $$PWD/ctrlpowersource.cpp \

@@ -14,29 +14,8 @@
 #include "FirmwareManager.h"
 #include <QRandomGenerator>
 
-#define SLEEP_BY_CUT_POWER_SUPPLY   1
-#define AFE_OP_SLEEP_TIME   (7U)
 
 
-static QList<uint8_t> getRandomList(uint8_t totalNum)
-{
-    QList<uint8_t> l;
-
-    for(int i = 0; i < totalNum; i++)
-    {
-        l.append(i);
-    }
-
-    int exChangeTime = QRandomGenerator::global()->bounded(100,200);
-    for(int i = 0; i < exChangeTime; i++)
-    {
-        int preIdx = QRandomGenerator::global()->bounded(0,totalNum/2 - 1);
-        int sufIdx = QRandomGenerator::global()->bounded(totalNum/2,totalNum-1);
-        l.swapItemsAt(preIdx,sufIdx);
-    }
-    return l;
-
-}
 
 TestWorker::TestWorker(QObject* parent) {
     Q_UNUSED(parent)
@@ -56,151 +35,6 @@ TestWorker::~TestWorker() {
 
 
 
-
-
-void TestWorker::add_report(QString title,QString data1,QString data2,QString data3,int err)
-{
-    QString resStr = QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td title=%5>%6</td></tr>")
-                         .arg(table.size()+1)
-                         .arg(title)
-                         .arg(data1)
-                         .arg(data2)
-                         .arg(data3)
-                         .arg(err ? "FAIL" : "PASS");
-    table << resStr;
-    //方法使用样例：
-    // add_report(tr("%1#电压").arg(i+1),
-    //            VOLT_STR(bmu2_data.Ucell[i]),
-    //            VOLT_STR(test_data.Ucell[i]),
-    //            VOLT_STR(diff),is_error);
-}
-void TestWorker::add_report(QString title,QString data1,QString data2,int err)
-{
-    QString resStr = QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td></tr>")
-                         .arg(table.size()+1)
-                         .arg(title)
-                         .arg(data1)
-                         .arg(data2)
-                         .arg(err ? "FAIL" : "PASS");
-    table << resStr;
-    //方法使用样例：
-    // add_report(tr("%1#电压").arg(i+1),
-    //            VOLT_STR(bmu2_data.Ucell[i]),
-    //            VOLT_STR(test_data.Ucell[i]),
-    //            is_error);
-}
-
-int TestWorker::gen_report() {
-    QVariantHash data;
-    data["time"] = QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss");
-    data["operator"] = cfg.test.user;
-    data["uuid"] = cpuids.toHex();
-    data["uniNO"] = this->sn;
-    data["timecost"] = QString::number(timecost.elapsed() / 1000.0);
-    // 模拟量测试结果
-    data["TABLE"] = this->table.join("");
-    int is_error = 0;
-    foreach (QString result, table) {
-        if (result.indexOf("FAIL") != -1) {
-            is_error = 1;
-        }
-    }
-    if (table.size() == 0) is_error = 1;
-    data["result"] = is_error ? "FAIL" : "PASS";
-
-    data["max_u_cluster"] = QString::number(cfg.max_u_cluster);
-    data["min_u_cluster"] = QString::number(cfg.min_u_cluster);
-    data["diff_u_cluster"] = QString::number(cfg.diff_u_cluster);
-    data["max_u_cell"] = QString::number(cfg.max_u_cell);
-    data["min_u_cell"] = QString::number(cfg.min_u_cell);
-    data["diff_u_cell"] = QString::number(cfg.diff_u_cell);
-    data["max_t_cell"] = QString::number(cfg.max_t_cell);
-    data["min_t_cell"] = QString::number(cfg.min_t_cell);
-    data["diff_t_cell"] = QString::number(cfg.diff_t_cell);
-    data["min_balance_i"] = QString::number(cfg.min_balance_i);
-    data["max_balance_i"] = QString::number(cfg.max_balance_i);
-    data["set_balance_i"] = QString::number(cfg.set_balance_i);
-
-//    data["min_spSrc_i"] = QString::number(cfg.spSrcMin);
-//    data["max_spSrc_i"] = QString::number(cfg.spSrcMax);
-//    data["min_spBat_i"] = QString::number(cfg.spBatMin);
-//    data["max_spBat_i"] = QString::number(cfg.spBatMax);
-//    data["set_spSrcZero_i"] = QString::number(cfg.spSrcZero);
-//    data["max_spBatSlp_i"] = QString::number(cfg.spBatSlp);
-
-
-    QString caliStr = "";
-    for(int i = 0; i < current_vol_num; i++)
-    {
-        if(test_data.voltCali[i] != 0)
-        {
-            caliStr += QString("<p> %1#电压校准参数： %2</p>\n").arg(INDX_STR(i+1)).arg(VOLT_STR(test_data.voltCali[i]));
-        }
-    }
-    data["calibration_para"] = caliStr;
-
-    Mustache::Renderer renderer;
-    Mustache::QtVariantContext context(data);
-    // 读取模板
-    QFile templ_file;  //("data/template.html");
-    QString locale = myHelper::GetAppValue("locale", "zh_TW").toString();
-    if (locale == "zh_TW") {
-        templ_file.setFileName("data/template_zh_TW.html");
-    } else {
-        templ_file.setFileName("data/template.html");
-    }
-
-    if (!templ_file.exists()) {  // 文件不存在
-        myHelper::ShowMessageBoxError(tr("报告模板不存在！"));
-        return 1;
-    }
-    if (!templ_file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        myHelper::ShowMessageBoxError(tr("报告模板打开失败！"));
-        return 1;
-    }
-    QTextStream aStream(&templ_file);  // 用文本流读取文件
-    aStream.setCodec("UTF-8");
-    QString templ = aStream.readAll();
-    templ_file.close();
-    // 输出文件
-    int i = 0;
-    if (this->sn.length() == 0) {
-        if (cpuids.toHex().length() == 0) {
-            this->sn = QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss");
-        } else {
-            this->sn = cpuids.toHex();
-        }
-    }
-    QString pathBase = QString("report/%1/%2").arg(QDateTime::currentDateTime().toString("yyyy-MM-dd"), is_error ? tr("Unqualified") : tr("Qualified"));
-    // 检查目录是否存在，若不存在则新建
-    QDir dir;
-    if (!dir.exists(pathBase)) {
-        bool res = dir.mkpath(pathBase);
-        qDebug() << "new dir:" << pathBase << res;
-    }
-    QString fileBaseName = QString("%1/%2%3").arg(pathBase, is_error ? "[FAILED]" : "", this->sn);
-    QString fileName;
-    do {
-        if (0 == i) {
-            fileName = fileBaseName + ".html";
-        } else {
-            fileName = QString("%1_%2.html").arg(fileBaseName).arg(i, 3, 10, QChar('0'));
-        }
-        qDebug() << fileName;
-        if (QFileInfo::exists(fileName) == false) break;
-        i++;
-    } while (true);
-    QFile file(fileName);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        myHelper::ShowMessageBoxError(tr("输出报告失败！"));
-        return 1;
-    }
-    QTextStream output(&file);
-    output.setCodec("UTF-8");
-    output << renderer.render(templ, &context);
-    file.close();
-    return is_error;
-}
 QByteArray TestWorker::sn_check(QString sn) {
     QByteArray sn_decode;
     //QRegExp r(QString("A([0-9]{4})S([0-9]{11})$"));
@@ -246,180 +80,10 @@ QByteArray TestWorker::sn_check(QString sn) {
     if (sn_decode.length() != 8) sn_decode.clear();
     return sn_decode;
 }
-int TestWorker::open_can() {
-    if (cfg.can.baudrate == "500K") {
-        m_can->canSetBaudRate(CAN_500K);
-    } else {
-        m_can->canSetBaudRate(CAN_125K);
-    }
-    m_can->canSetMode(VCI_MODE_NORMAL);
-    int status = m_can->Initialize(USBCAN2, 0, 0);
-    if (status == STATUS_OK) {
-        return 1;
-    } else {
-        return -1;
-    }
-}
-int TestWorker::close_can() {
-    m_can->Uninitialize();
-    return 0;
-}
 
 
-int TestWorker::connect_bat_sim(){
-
-    //避免重复连接
-    if(batSim->batBoxRunStat == true){
-        msg_send(tr("模拟电池已成功启动"),MSG_OK);
-        return BatSim_Err_OK;
-    }
-
-    //尝试激活和连接
-    batSim->voltSet = int(cfg.bsCellVoltSet*1000);
-    batSim->currSet = int(cfg.bsCellCurrSet*1000);
-    batSim->resId1 = cfg.bsResIdx1Set;
-    batSim->resId2 = cfg.bsResIdx2Set;
-
-    batSim->batId1 = cfg.bsBatIdx1Set;
-    batSim->batId2 = cfg.bsBatIdx2Set;
-    batSim->batNum = batSim->batId2 - batSim->batId1 + 1;
-
-    batSim->bsResChk = cfg.bsResChk;
-
-    batSim->resSet = cfg.bsResSet*1000;
-    batSim->lfPath = cfg.bSLicenseDir;
-    batSim->faultVolt = 0;
-
-    if((batSim->batId2 - batSim->batId1 + 1) != current_vol_num)
-    {
-        msg_send(tr("电池模拟器串数:%1与测试板上报单体数量%2不一致，请确认").arg(batSim->batNum).arg(current_vol_num), MSG_ERR);
-        return BatSim_Err_VBat_Cannot_Connect;
-    }
-
-    msg_send(tr("连接和配置模拟电池..."),MSG_OK);
-    BatSim_Err errCode = batSim->InitBatSim();
-
-    //故障处理
-    switch(errCode){
-    case BatSim_Err_OK:
-        msg_send(tr("成功连接模拟电池,箱号：%1-%2！配置电压：%3 mV，电流：%4 mA").arg(batSim->batId1).arg(batSim->batId2).arg(batSim->voltSet).arg(batSim->currSet),MSG_OK);
-        batSim->batBoxRunStat = true;
-        if(batSim->resConnectedFlag && batSim->bsResChk){
-            msg_send(tr("模拟电阻成功启用！配置箱号：%1-%2 为 %3 kΩ，参考温度为：%4 ℃")
-                     .arg(cfg.bsResIdx1Set).arg(cfg.bsResIdx2Set).arg(cfg.bsResSet).arg(cfg.bsTempSet),MSG_OK);
-        }else{
-            msg_send(tr("模拟电阻没有被启用，使用定值电阻！"),MSG_OK);
-        }
-        break;
-
-    case BatSim_Err_License_Not_Found:
-        is_error = 1;
-        msg_send(tr("模拟电池连接失败！请检查。\n error:授权文件不存在"),MSG_ERR);
-        return errCode;
-
-    case BatSim_Err_License_CanNot_Open:
-        is_error = 1;
-        msg_send(tr("模拟电池连接失败！请检查。\n error:打开授权文件失败"),MSG_ERR);
-        return errCode;
-
-    case BatSim_Err_License_Not_Correct:
-        is_error = 1;
-        msg_send(tr("模拟电池连接失败！请检查。\n error:授权码不正确"),MSG_ERR);
-        return errCode;
-
-    case BatSim_Err_Uart_Cannot_Connect:
-        is_error = 1;
-        msg_send(tr("模拟电池连接失败！请检查。\n error:串口连接失败"),MSG_ERR);
-        return errCode;
-
-    case BatSim_Err_VBat_Cannot_Connect:
-        is_error = 1;
-        msg_send(tr("模拟电池连接失败！请检查。\n error:未正确连接到所有的模拟电池"),MSG_ERR);
-        return errCode;
-
-    case BatSim_Err_VBat_Volt_Set_Error:
-        is_error = 1;
-        if(batSim->faultVolt!=0){
-            msg_send( tr("模拟电池初始电压配置失败，\n电池箱%1，配置电压为 %2 mV，回读电压为 %3 mV")
-                         .arg(batSim->faultIdx).arg(batSim->faultVoltSet).arg(batSim->faultVolt),MSG_ERR);
-        }else{
-            msg_send( tr("模拟电池初始电压配置失败，请检查连线"),MSG_ERR);
-        }
-
-        return errCode;
-
-    case BatSim_Err_ResBox_Cannot_Connect:
-        msg_send(tr("模拟电阻连接失败，请检查。"),MSG_ERR);
-        return BatSim_Err_OK;
-
-    case BatSim_Err_ResBox_Res_Set_Error:
-        msg_send(tr("模拟电阻配置失败，请检查。"),MSG_ERR);
-        return BatSim_Err_OK;
-
-    case BatSim_Err_ResBox_OutPut_Error:
-        msg_send(tr("模拟电阻输出失败，请检查。"),MSG_ERR);
-        return BatSim_Err_OK;
-
-    default:
-        is_error = 1;
-       msg_send(tr("模拟电池连接失败！\n error:其他未知错误"),MSG_ERR);
-        break;
-    }
-
-    msg_send(tr("模拟电池初始化耗时:"));
-    QString str[7];
-    str[0] = tr("注册：%1ms").arg(batSim->timeCache[1] - batSim->timeCache[0]);
-    str[1] = tr("串口连接：%1ms").arg(batSim->timeCache[2] - batSim->timeCache[1]);
-    str[2] = tr("电池连接：%1ms").arg(batSim->timeCache[3] - batSim->timeCache[2]);
-    str[3] = tr("电池配置：%1ms").arg(batSim->timeCache[4] - batSim->timeCache[3]);
-    str[4] = tr("电阻连接：%1ms").arg(batSim->timeCache[5] - batSim->timeCache[4]);
-    str[5] = tr("电阻配置：%1ms").arg(batSim->timeCache[6] - batSim->timeCache[5]);
-    str[6] = tr("电阻输出：%1ms").arg(batSim->timeCache[7] - batSim->timeCache[6]);
-    for(int i = 0; i<7; i++){
-        if((batSim->timeCache[i+1] - batSim->timeCache[i])>0){
-            msg_send(str[i]);
-        }
-    }
-
-    return errCode;
-}
-
-int TestWorker::close_bat_sim(){
-    int res = 0;
-    if(batSim && batSim->BatBoxClose != nullptr){
-        batSim->batBoxRunStat = false;
-        for(int idx = batSim->batId1; idx <= batSim->batId2; idx++){
-            if(!batSim->BatBoxClose(idx)){
-                res = BatSim_Err_VBat_Closs_Error;
-                break;
-            }
-        }
-    }
-    return res;
-}
-
-int TestWorker::disconnect_bat_sim(){
-    if(batSim){
-        batSim->batBoxRunStat = false;
-        if(batSim->DeInitBatSim() == BatSim_Err_OK){
-            msg_send(tr("模拟电池关闭成功。"),0);
-        }else{
-            msg_send(tr("模拟电池关闭失败，请检查线路。"),MSG_ERR);
-        }
-    }
-    return 0;
-}
-
-
-
-void TestWorker::msg_send(QString text, int error) { emit LogMsg(text, error); }
-/**
- * @brief 广播获取指拨及地址
- * @param addrs
- * @return
- */
-
-void TestWorker::slotInit(QString serial_no) {
+void TestWorker::slotInit(QString serial_no)
+{
     frmSettings::load_config(cfg);
 
     memset(&test_data, 0, sizeof(BMU_DATA_T));
@@ -467,102 +131,7 @@ void TestWorker::slotInit(QString serial_no) {
     }
     emit done(T_INIT, is_error);
 }
-int TestWorker::slotFlash() {
-    is_error = 0;
-    if (cfg.test.autoFlash) {
-        if(cfg.test.flashx2){
-            doFlashx2();
-        }else{
-            if (QFile::exists(cfg.binDir)) {
-                if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids)) {
-                    is_error = 1;
-                    msg_send(tr("烧录出错!!!"), is_error);
-                } else {
-                    msg_send(tr("完成，等待启动..."));
-                    myHelper::Sleep(2 * 1000);
-                }
-            } else {
-                is_error = 1;
-                msg_send(tr("烧录文件不存在!!!"), is_error);
-            }
-        }
-    } else {
-    }
-    emit done(T_FLASH, is_error);
-    return is_error;
-}
 
-int TestWorker::slotFlashOnly() {
-    is_error = 0;
-
-    if(cfg.test.flashx2){
-        doFlashx2();
-    }else{
-        if (QFile::exists(cfg.binDir)) {
-            if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids)) {
-                is_error = 1;
-                msg_send(tr("烧录出错!!!"), is_error);
-            } else {
-                msg_send(tr("完成，等待启动..."));
-                myHelper::Sleep(2 * 1000);
-            }
-        } else {
-            is_error = 1;
-            msg_send(tr("烧录文件不存在!!!"), is_error);
-        }
-    }
-
-//    emit done(T_FLASHONLY, is_error);
-    return is_error;
-}
-
-
-void TestWorker::doFlashx2(){
-    //检查jlink
-    if(cfg.jlinkSn2.startsWith(cfg.jlinkSn1)){
-        is_error = 1;
-        msg_send(tr("未进行烧录，请不要将两块板配置为同一个jlink"), is_error);
-    }
-    //烧录底板
-    if (QFile::exists(cfg.binDir2)) {
-        msg_send("--->烧录底板...");
-        msg_send(tr("芯片类型:%1,jlink序列号:%2,速率%3k")
-                 .arg(cfg.test.type2)
-                 .arg(cfg.jlinkSn2)
-                 .arg(JLINK_SWD_SPEED));
-        if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type2, cfg.binDir2, cpuids2, cfg.jlinkSn2)) {
-            is_error = 1;
-            msg_send(tr("底板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线后重试"), is_error);
-        } else {
-            msg_send(tr("底板烧录完成！"));
-            myHelper::Sleep(2 * 1000);
-        }
-    } else {
-        is_error = 1;
-        msg_send(tr("烧录文件不存在!!!"), is_error);
-    }
-
-    //烧录上板
-    if(!is_error){
-        if (QFile::exists(cfg.binDir)) {
-            msg_send("--->烧录上板...");
-            msg_send(tr("芯片类型:%1,jlink序列号:%2,速率%3k")
-                     .arg(cfg.test.type)
-                     .arg(cfg.jlinkSn1)
-                     .arg(JLINK_SWD_SPEED));
-            if (!FirmwareManager::instance().ReadAndFlash(cfg.test.type, cfg.binDir, cpuids, cfg.jlinkSn1)) {
-                is_error = 1;
-                msg_send(tr("上板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线后重试"), is_error);
-            } else {
-                msg_send(tr("上板烧录完成！"));
-                myHelper::Sleep(2 * 1000);
-            }
-        } else {
-            is_error = 1;
-            msg_send(tr("烧录文件不存在!!!"), is_error);
-        }
-    }
-}
 
 void TestWorker::slotAIcheck() {
 
@@ -588,7 +157,7 @@ void TestWorker::slotAIcheck() {
     {
         //电源静态功耗
         is_error = 1;
-        for(int retryCnt = 0; retryCnt < 3; retryCnt++)
+        FOR_RETRY(3)
         {
             if(pld->readVoltCurr())
             {
@@ -644,14 +213,7 @@ void TestWorker::slotAIcheck() {
 
         Pro1_cell_volt_calibration_clear(current_addr);
 
-        int retryCnt = AFE_OP_SLEEP_TIME;
-
-        msg_send(tr("等待afe芯片启动和采样稳定，%1s...").arg(retryCnt*sleeptime /1000 ));
-        while(retryCnt-->0){
-            // 读取待测板 模拟量数据
-            myHelper::Sleep(1000);
-            msg_send(tr("等待afe芯片启动和采样稳定，%1s...").arg(retryCnt));
-        }
+        waitAfeOp();
 
         double stdVolt = double(batSim->voltSet)/1000;
         double testVolt[2] = {3.0,3.6};
@@ -689,24 +251,24 @@ void TestWorker::slotAIcheck() {
             myHelper::Sleep(50);
             batSim->SetVoltCurrent(idx,int(stdVolt*1000));
 
-            int retryCnt = 5;
-            while(retryCnt-->0){
+            FOR_RETRY(5)
+            {
                 batSim->GetVoltCurrent(idx,volt,curr,stdVolt);
                 if(fabs(stdVolt-double(volt))<=0.002){
                     break;
                 }
-            }
-            if(retryCnt <= 0){
-                is_error = 1;
-                msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(stdVolt).arg(volt),is_error);
-                emit done(T_AI_CHK, is_error);
-                return;
+                if(LAST_RETRY()){
+                    is_error = 1;
+                    msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(stdVolt).arg(volt),is_error);
+                    emit done(T_AI_CHK, is_error);
+                    return;
+                }
             }
         }
 
 
         // 读取待测板 模拟量数据
-        for(int retryCnt = 0; retryCnt < 5; retryCnt++){
+        FOR_RETRY(5){
             // 读取待测板 模拟量数据
             myHelper::Sleep(1000);
             memset(&test_data, 0, sizeof(test_data));
@@ -738,7 +300,7 @@ void TestWorker::slotAIcheck() {
             return;
         }else{
             // 读取待测板 模拟量数据
-            for(int retryCnt = 0; retryCnt < 5; retryCnt++){
+            FOR_RETRY(5){
                 // 读取待测板 模拟量数据
                 myHelper::Sleep(500);
                 memset(&test_data, 0, sizeof(test_data));
@@ -795,42 +357,38 @@ void TestWorker::slotAIcheck() {
             for(int idx = 0; idx < current_vol_num; idx++){
 
                 float volt,curr;
-                QThread::msleep(50);
+                myHelper::Sleep(50);
                 batSim->SetVoltCurrent(idx,int(testVolt[testCnt]*1000));
 
-                int retryCnt = 5;
-                while(retryCnt-->0){
+                FOR_RETRY(5)
+                {
                     batSim->GetVoltCurrent(idx,volt,curr,testVolt[testCnt]);
                     if(fabs(testVolt[testCnt]-double(volt))<=0.002){
                         //电压稳定
-                        //batSim->GetVoltCurrent(idx,volt,curr,testVolt[testCnt]);
                         bmu2_data.Ucell[idx] = QString::number(volt,'f',4).toDouble();
                         bmu2_data.Udc += bmu2_data.Ucell[idx];
-                        //msg_send(tr("正常 retryCnt:%1 id:%2 abs:%3").arg(retryCnt).arg(idx+1).arg(fabs(testVolt[testCnt]-double(volt))),1);
                         break;
                     }
-                    msg_send(tr("延迟 retryCnt:%1 id:%2 abs:%3").arg(retryCnt).arg(idx+1).arg(fabs(testVolt[testCnt]-double(volt))));
-                    //Sleep(1000);
+
+                    if(LAST_RETRY()){
+                        is_error = 1;
+                        msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(testVolt[testCnt]).arg(volt),is_error);
+                        emit done(T_AI_CHK, is_error);
+                        return;
+                    }
                 }
-                if(retryCnt <= 0){
-                    is_error = 1;
-                    msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(testVolt[testCnt]).arg(volt),is_error);
-                    emit done(T_AI_CHK, is_error);
-                    return;
-                }
+
+
+
             }
 
             msg_send(tr("模拟电池电压配置为：%1mV,回读平均值：%2mV").arg(testVolt[testCnt]*1000).arg(bmu2_data.Udc/current_vol_num));
             msg_send(tr("待测板读取模拟量..."));
 
+            waitAfeOp();
+            memset(&test_data, 0, sizeof(test_data));
+            read_bmu_all_data(current_addr, test_data);
 
-            int retryCnt = 5;
-            while(retryCnt-->0){
-                // 读取待测板 模拟量数据
-                myHelper::Sleep(1000);
-                memset(&test_data, 0, sizeof(test_data));
-                read_bmu_all_data(current_addr, test_data);
-            }
 
             // 二者比较是否在合格范围
             diff = fabs(test_data.Udc - bmu2_data.Udc);
@@ -966,18 +524,18 @@ void TestWorker::slotAIcheck() {
             myHelper::Sleep(50);
             batSim->SetVoltCurrent(idx,int(stdVolt*1000));
 
-            int retryCnt = 5;
-            while(retryCnt-->0){
+            FOR_RETRY(5){
                 batSim->GetVoltCurrent(idx,volt,curr,stdVolt);
                 if(fabs(stdVolt-double(volt))<=0.002){
                     break;
                 }
-            }
-            if(retryCnt <= 0){
-                is_error = 1;
-                msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(stdVolt).arg(volt),is_error);
-                emit done(T_AI_CHK, is_error);
-                return;
+                if(LAST_RETRY())
+                {
+                    is_error = 1;
+                    msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(stdVolt).arg(volt),is_error);
+                    emit done(T_AI_CHK, is_error);
+                    return;
+                }
             }
         }
 
@@ -1009,8 +567,7 @@ void TestWorker::slotAIcheck() {
                 myHelper::Sleep(50);
                 batSim->SetVoltCurrent(idx,int(stdVolt*1000));
 
-                int retryCnt = 5;
-                while(retryCnt-->0){
+                FOR_RETRY(5){
                     batSim->GetVoltCurrent(idx,volt,curr,stdVolt);
                     if(fabs(stdVolt-double(volt))<=0.002){
                         //电压稳定
@@ -1019,12 +576,13 @@ void TestWorker::slotAIcheck() {
                         bmu2_data.Udc += bmu2_data.Ucell[idx];
                         break;
                     }
-                }
-                if(retryCnt <= 0){
-                    is_error = 1;
-                    msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(stdVolt).arg(volt),is_error);
-                    emit done(T_AI_CHK, is_error);
-                    return;
+                    if(LAST_RETRY())
+                    {
+                        is_error = 1;
+                        msg_send(tr("电压配置失败，配置为%1V，回读为%2V无法正常进行模拟量测试").arg(stdVolt).arg(volt),is_error);
+                        emit done(T_AI_CHK, is_error);
+                        return;
+                    }
                 }
             }
 
@@ -1035,14 +593,9 @@ void TestWorker::slotAIcheck() {
         memset(&bmu2_data, 0, sizeof(bmu2_data));
         read_bmu_all_data(current_addr, test_data);
 
-        int retryCnt = AFE_OP_SLEEP_TIME;
-        msg_send(tr("等待afe芯片启动和采样稳定，%1s...").arg(retryCnt*sleeptime /1000 ));
-        while(retryCnt-->0){
-            // 读取待测板 模拟量数据
-            myHelper::Sleep(sleeptime);
-            memset(&test_data, 0, sizeof(test_data));
-            read_bmu_all_data(current_addr, test_data);
-        }
+        waitAfeOp();
+        memset(&test_data, 0, sizeof(test_data));
+        read_bmu_all_data(current_addr, test_data);
 
                 // 读取标准板2 模拟量数据
         if(cfg.test.batSimEn){
@@ -1066,13 +619,8 @@ void TestWorker::slotAIcheck() {
             }
 
         }else{
-            retryCnt = 5;
-            while(retryCnt-->0){
-                // 读取待测板 模拟量数据
-                myHelper::Sleep(sleeptime);
-                read_bmu_all_data(0x02, bmu2_data);
-            }
-
+            waitAfeOp();
+            read_bmu_all_data(0x02, bmu2_data);
         }
 
 
@@ -1216,11 +764,7 @@ void TestWorker::slotAIcheck() {
     set_afe_sleep(current_addr,true);
 #endif
 
-        int retryCnt = AFE_OP_SLEEP_TIME;
-        msg_send(tr("等待afe芯片完全休眠，%1s...").arg(retryCnt));
-        while(retryCnt-->0){
-            myHelper::Sleep(1000);
-        }
+        waitAfeOp();
 
         for(int idx = 0; idx < current_vol_num; idx++){
             float volt = 0;
@@ -1263,11 +807,7 @@ void TestWorker::slotAIcheck() {
     set_afe_sleep(current_addr,false);
 #endif
 
-        retryCnt = AFE_OP_SLEEP_TIME;
-        msg_send(tr("等待afe芯片完全唤醒，%1s...").arg(retryCnt));
-        while(retryCnt-->0){
-            myHelper::Sleep(1000);
-        }
+        waitAfeOp();
 
     }
     // 输出
@@ -1368,7 +908,6 @@ void TestWorker::slotBALANCE_CHK() {
         msg_send(tr("当前在模拟电池环境下测试。"),MSG_OK);
         if(connect_bat_sim()!= BatSim_Err::BatSim_Err_OK){
             is_error = 1;
-            // 输出
             emit done(T_EXIT, is_error);
             return;
         }
@@ -1376,69 +915,13 @@ void TestWorker::slotBALANCE_CHK() {
 
     if(BMU_TYPE("BMU-KB52SA(液冷)")){
 
-        int cellNum = current_vol_num/4;
-
-        if(cellNum <= 0 || cellNum > 16)
+        //获取液冷均衡指令列表
+        if(!genBalList(cfg.chkRandomBal))
         {
             is_error = 1;
-            // 输出
             emit done(T_EXIT, is_error);
             msg_send(tr("通道数量不正确，不进行均衡测试"),is_error);
             return;
-        }
-
-        //获取液冷均衡指令列表
-        balCmdList.clear();
-        if(cfg.chkRandomBal)
-        {
-            //随机
-            QList<uint8_t> lA = getRandomList(current_vol_num / 4 * 2);
-            QList<uint8_t> lB = getRandomList(current_vol_num / 4 * 2);
-            QList<uint8_t> lC = getRandomList(current_vol_num / 4 * 2);
-            QList<uint8_t> lD = getRandomList(current_vol_num / 4 * 2);
-
-            for(int idx = 0; idx < cellNum * 2; idx++)
-            {
-                QByteArray bArry;
-
-                bArry.push_back(uint8_t(lA.at(idx)%cellNum));
-                bArry.push_back(uint8_t(lB.at(idx)%cellNum));
-                bArry.push_back(uint8_t(lC.at(idx)%cellNum));
-                bArry.push_back(uint8_t(lD.at(idx)%cellNum));
-                bArry.push_back(uint8_t(lA.at(idx)/cellNum + 1));
-                bArry.push_back(uint8_t(lB.at(idx)/cellNum + 1));
-                bArry.push_back(uint8_t(lC.at(idx)/cellNum + 1));
-                bArry.push_back(uint8_t(lD.at(idx)/cellNum + 1));
-
-                balCmdList.append(bArry);
-            }
-        }
-        else
-        {
-            //顺序
-            for(int idx = 0; idx < cellNum * 2; idx++)
-            {
-                QByteArray bArry;
-                for(int i = 0; i < 4; i++)
-                {
-                    bArry.push_back(uint8_t(idx%cellNum));
-                }
-                if(idx/cellNum == 0)
-                {
-                    for(int i = 0; i < 4; i++)
-                    {
-                        bArry.push_back(uint8_t(1));
-                    }
-                }
-                else
-                {
-                    for(int i = 0; i < 4; i++)
-                    {
-                        bArry.push_back(uint8_t(2));
-                    }
-                }
-                balCmdList.append(bArry);
-            }
         }
 
         uint16_t FilterNum = 6;
@@ -1539,14 +1022,14 @@ void TestWorker::slotBALANCE_CHK() {
                         int chId = (idx*13 + ((idX_t.word>>(idx*4))&0x0f));
                         int chgMd  = (drX_t.bytes>>(idx*2))&0x03;
 
-                        for(int retryCnt = 0; retryCnt < 6; retryCnt++){
+                        FOR_RETRY(5){
                             //读模拟电池电流
                             if((batSim->GetVoltCurrent(chId , fVolt[idx], fCurrent[idx]))
                                     && fabs(fCurrent[idx])>=0.5)
                             {
                                 break;
                             }
-//                            if(retryCnt == 5){
+//                            IF_RETRY_OVER_TIMES(5){
 //                                is_error = 1;
 //                                msg_send(tr("读取模拟电池电流失败-->通道%1,测量电流 %2,自检电流：%3")
 //                                                                     .arg(INDX_STR(chId + 1))
@@ -1570,7 +1053,7 @@ void TestWorker::slotBALANCE_CHK() {
                             //=====快速单次测试=====
                             if(FilterNum == 1)
                             {
-                                for(int retryCnt = 0; retryCnt < 50; retryCnt++)
+                                FOR_RETRY(50)
                                 {
                                     read_bmu_only_bal_current(current_addr, test_data);
                                     batSim->GetVoltCurrent(chId , fVolt[idx], fCurrent[idx]);
@@ -1951,10 +1434,10 @@ void TestWorker::slotBALANCE_CHK() {
                     // 读取待测板 模拟量数据
                     read_bmu_all_data(current_addr, test_data);
 
-                    int retryCnt = 5;
                     float fVolt,fCurrent;
                     int batIdx = test_index;
-                    while(retryCnt-->0){
+                    FOR_RETRY(5)
+                    {
                         //读模拟电池电流
                         if((batSim->GetVoltCurrent(batIdx , fVolt, fCurrent))
                             && fabs(fCurrent)>=200.0){
@@ -2230,8 +1713,7 @@ void TestWorker::slotIO_CHK() {
             {
                 msg_send(tr("    %1----配置风扇转速%2%").arg(i+1).arg(fanTestPwm[i]));
 
-                int retryCnt = 0;
-                while(retryCnt++ < 20)
+                FOR_RETRY(20)
                 {
                     Pro0_set_fan_ctrl(current_addr,fanTestPwm[i]);
                     myHelper::Sleep(500);
@@ -2251,7 +1733,7 @@ void TestWorker::slotIO_CHK() {
                     else
                     {
                         QString str = QString("第%1次回读数据：风机1:%2%  风机2:%3%，等待调速满足要求...")
-                                .arg(retryCnt).arg(test_data.u8Fan1Pwm).arg(test_data.u8Fan2Pwm);
+                                .arg(RETRY_TIMES_VALUE()).arg(test_data.u8Fan1Pwm).arg(test_data.u8Fan2Pwm);
                         qDebug() << str;
                     }
                 }
@@ -2325,11 +1807,10 @@ void TestWorker::slotIO_CHK() {
             msg_send(tr("  地址线测试："));
             int AddrRes = 1;
 
-            int retryCnt = 0;
             QString res[3];
-            while(retryCnt++ < 2)
+            FOR_RETRY(2)
             {
-                msg_send(tr("    第%1次发送地址线自测指令").arg(retryCnt));
+                msg_send(tr("    第%1次发送地址线自测指令").arg(RETRY_TIMES_VALUE()));
                 std::vector<uint16_t> values = Pro0_get_u16_value(current_addr,0x401);
                 res[0] = "1-无输出测试";
                 res[1] = "2-A1输出测试";
@@ -2507,14 +1988,4 @@ void TestWorker::doTest(int state) {
 #endif
 }
 
-void TestWorker::doFlashOnly(){
-    frmSettings::load_config(cfg);
-    this->slotFlashOnly();
-}
 
-
-void TestWorker::debug_progress()
-{
-
-    emit done(T_IDLE, 0);
-}

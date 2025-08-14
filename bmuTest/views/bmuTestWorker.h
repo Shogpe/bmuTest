@@ -11,6 +11,12 @@
 #include "simulator.h"
 #include "ctrlpowersource.h"
 
+#define SLEEP_BY_CUT_POWER_SUPPLY   1
+#define AFE_OP_SLEEP_TIME   (7U)
+
+
+
+
 typedef union{
     struct{
         unsigned idxA :4;
@@ -261,7 +267,9 @@ class TestWorker : public QObject {
     void io_test_ctrl(uint8_t addr,bool mode, bool ptp);
 
     //------------------------------其他预处理---------------------------------
-
+    void waitAfeOp();
+    QList<uint8_t> getRandomList(uint8_t totalNum);
+    bool genBalList(bool randomFlag);
 
     //------------------------------signals---------------------------------
    signals:
