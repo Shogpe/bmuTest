@@ -145,7 +145,7 @@ class myHelper : public QObject {
     static void Sleep(int msec) {
         QTime dieTime = QTime::currentTime().addMSecs(msec);
         while (QTime::currentTime() < dieTime) {
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
         }
     }
 
@@ -187,9 +187,9 @@ class myHelper : public QObject {
     }
 };
 
-#define FOR_RETRY(times)          for(int _retry_cnt_for_macro = 0, _retry_total_for_macro = (times); _retry_cnt_for_macro < _retry_total_for_macro; _retry_cnt_for_macro++)
-#define LAST_RETRY()              (_retry_cnt_for_macro == (_retry_total_for_macro - 1))
-#define RETRY_TIMES_VALUE()       (_retry_cnt_for_macro)
+#define FOR_RETRY(times)          for(int _retry_cnt = 0, _retry_total = (times); _retry_cnt < _retry_total; _retry_cnt++)
+#define LAST_RETRY()              (_retry_cnt == (_retry_total - 1))
+#define RETRY_TIMES_VALUE()       (_retry_cnt)
 
 /*
 use this like:

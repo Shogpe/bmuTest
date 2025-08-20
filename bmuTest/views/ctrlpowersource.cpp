@@ -225,8 +225,6 @@ void CtrlPowerSource::stopPld(void)
 
 void CtrlPowerSource::startPld(void)
 {
-//    qDebug() << voltConfig << currConfig;
-//    emit LogClear();
     if(!commStat)
     {
         emit LogMsg(tr("串口未连接"),1);
@@ -274,37 +272,6 @@ void CtrlPowerSource::startPld(void)
 
         //---------------电压电流回读--------------
         QString voltStr,currStr;
-
-//        myHelper::Sleep(1500);
-
-//        if(scpiCmdRead(SCPI_VOLT,voltStr))
-//        {
-//            emit LogMsg(tr("回读端子测量电压：%1V").arg(voltStr),0);
-//            voltRead = voltStr.toDouble();
-//        }
-//        else
-//        {
-//            emit LogMsg(tr("回读端子测量电压失败---请检查Com口选择或线路连接"),1);
-//        }
-
-//        if(scpiCmdRead(SCPI_CURR,currStr))
-//        {
-//            emit LogMsg(tr("回读端子测量电流成功：%1A").arg(currStr),0);
-//            currRead = currStr.toDouble();
-//        }
-//        else
-//        {
-//            emit LogMsg(tr("回读端子测量电流失败---请检查Com口选择或线路连接"),1);
-//        }
-
-//        if(fabs(voltStr.toDouble() - voltConfig) < 0.05)
-//        {
-//            emit LogMsg(tr("输出电压已稳定"),0);
-//        }
-//        else
-//        {
-//            emit LogMsg(tr("输出电压不稳定"),1);
-//        }
 
         FOR_RETRY(10)
         {

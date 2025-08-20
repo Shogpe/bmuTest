@@ -271,12 +271,12 @@ bool TestWorker::Pro0_cell_volt_calibration(uint8_t addr, double tarVolt) {
 
     std::vector<uint16_t> cmd;
 
-    float volt,curr;
+    double volt,curr;
 
     FOR_RETRY(5)
     {
-        batSim->GetVoltCurrent(0,volt,curr,tarVolt);
-        if(fabs(tarVolt-double(volt))<=0.001){
+        batSim->GetVoltCurr(0,volt,curr,tarVolt);
+        if(fabs(tarVolt - volt)<=0.001){
             //电压稳定
             break;
         }
@@ -324,11 +324,11 @@ bool TestWorker::Pro1_cell_volt_calibration(uint8_t addr, double tarVolt) {
     msg.data[3] = u16Temp.buf[1];
     msg.data[4] = u16Temp.buf[0];
 
-    float volt,curr;
+    double volt,curr;
 
     FOR_RETRY(5){
-        batSim->GetVoltCurrent(0,volt,curr,tarVolt);
-        if(fabs(tarVolt-double(volt))<=0.001){
+        batSim->GetVoltCurr(0,volt,curr,tarVolt);
+        if(fabs(tarVolt - volt)<=0.001){
             //电压稳定
             break;
         }
@@ -375,27 +375,27 @@ bool TestWorker::Pro1_cell_volt_single_calibration(uint8_t addr,uint8_t chl, dou
     msg.data[1] = 0xAA;
     msg.data[2] = chl;
 
-    float volt,curr;
+    double volt,curr;
 
     FOR_RETRY(5){
-        batSim->GetVoltCurrent(chl,volt,curr,tarVolt);
-        myHelper::Sleep(100);
-        if(fabs(tarVolt-double(volt))<=0.003 && fabs(activityVolt-double(volt))<=(cfg.spCaliDiff/1000)){
-            //电压稳定
+        batSim->GetVoltCurr(chl,volt,curr,tarVolt);
+        if(fabs(tarVolt - volt)<=0.003 && fabs(activityVolt - volt)<=(cfg.spCaliDiff/1000)){
+            //电压稳定且在允许范围内
             u16Temp.word = uint16_t(volt*1000);
             msg.data[3] = u16Temp.buf[1];
             msg.data[4] = u16Temp.buf[0];
 
             break;
         }
-        msg_send(tr("差值：tarVolt:%1 simvolt%2 bmuvolt%3").arg(double(tarVolt)).arg(double(volt)).arg(double(activityVolt)),MSG_OK);
+//        msg_send(tr("校准-各项数值：tarVolt:%1 simvolt%2 bmuvolt%3").arg(double(tarVolt)).arg(double(volt)).arg(double(activityVolt)),MSG_OK);
 
         if(LAST_RETRY())
         {
+            msg_send(tr("通道：%1 ，校准失败。").arg(chl+1).arg(double(volt)),1);
             return false;
         }
+        QThread::msleep(BAT_CH_SET_DELAY_MS);
     }
-    //电池配置成功
     m_mutex.lock();
     m_can->Write(msg);//no replay
     m_mutex.unlock();
@@ -556,10 +556,15 @@ void TestWorker::Pro2_set_bal_mode(uint8_t addr, uint16_t mode, bmu52BalIdx_T id
         msg.data[7] = 0xFF;
 
         qDebug()<<QString("发送液冷手动均衡命令：A-%1-%2、B-%3-%4、C-%5-%6、D-%7-%8")
-                        .arg(idxT.bits.idxA).arg(drcT.bits.drcA==0x01?"放电":"充电")
-                        .arg(idxT.bits.idxB).arg(drcT.bits.drcB==0x01?"放电":"充电")
-                        .arg(idxT.bits.idxC).arg(drcT.bits.drcC==0x01?"放电":"充电")
-                        .arg(idxT.bits.idxD).arg(drcT.bits.drcD==0x01?"放电":"充电");
+                        .arg(idxT.bits.idxA + 1).arg(drcT.bits.drcA==0x01?"放电":"充电")
+                        .arg(idxT.bits.idxB + 1).arg(drcT.bits.drcB==0x01?"放电":"充电")
+                        .arg(idxT.bits.idxC + 1).arg(drcT.bits.drcC==0x01?"放电":"充电")
+                        .arg(idxT.bits.idxD + 1).arg(drcT.bits.drcD==0x01?"放电":"充电");
+        msg_send(QString("发送液冷手动均衡命令：A-%1-%2、B-%3-%4、C-%5-%6、D-%7-%8")
+                        .arg(idxT.bits.idxA + 1).arg(drcT.bits.drcA==0x01?"放电":"充电")
+                        .arg(idxT.bits.idxB + 1).arg(drcT.bits.drcB==0x01?"放电":"充电")
+                        .arg(idxT.bits.idxC + 1).arg(drcT.bits.drcC==0x01?"放电":"充电")
+                        .arg(idxT.bits.idxD + 1).arg(drcT.bits.drcD==0x01?"放电":"充电"));
         msg.id = Pro1_gen_id(0xd2,0xf1,addr,0x00,1);//ptp,D2指令，均衡指令
     }
     m_mutex.lock();
@@ -693,8 +698,8 @@ bool TestWorker::Pro0_parseData(can_message_t& msg, BMU_DATA_T& data) {
                     msg_send("读取到 BMSP_VALUE_PTEMP_EXPEND");
                     print_frame(msg);
                     pBmuData->TpoleExFlag = true;
-                    pBmuData->Tpole[2] = pu8ToI16(&CanPacket.u8Data[0]) / 10.0;
-                    pBmuData->Tpole[3] = pu8ToI16(&CanPacket.u8Data[2]) / 10.0;
+                    pBmuData->Tpole[2] = pu8ToI16(&CanPacket.u8Data[4]) / 10.0;
+                    pBmuData->Tpole[3] = pu8ToI16(&CanPacket.u8Data[6]) / 10.0;
                     break;
 
                 case BMSP_VALUE_BALANCE_STATUS:  // 0x101均衡状态
@@ -1207,6 +1212,19 @@ int TestWorker::get_all_addr(std::vector<board_addr>& addrs) {
         }
         m_mutex.unlock();
     }
+
+
+    //去掉重复的部分
+    std::sort(addrs.begin(), addrs.end(),
+              [](const board_addr& a, const board_addr& b) {
+        return std::tie(a.boma, a.addr) < std::tie(b.boma, b.addr);
+    });
+
+    auto last = std::unique(addrs.begin(), addrs.end(), [](const board_addr& a, const board_addr& b) {
+        return (a.boma == b.boma) && (a.addr == b.addr);
+    });
+
+    addrs.erase(last, addrs.end());
 
     return 0;
 }

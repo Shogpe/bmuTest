@@ -274,6 +274,7 @@ void bmuTest::btn_clicked() {
         ui->Result->setStyleSheet("");
         btn->setObjectName("btnStop");
         btn->setText(tr("停止测试"));
+        btn->setEnabled(true);
         ui->gp_CtrlPower->setEnabled(false);
         ui->chk_CtrlPower->setEnabled(false);
         m_worker->setSN(ui->serial_no->text());
@@ -281,8 +282,11 @@ void bmuTest::btn_clicked() {
         emit m_worker->startTest();
         emit doTest(state);
     } else if (btn->objectName() == "btnStop") {
+        ui->Result->setText(tr("停止中..."));
+        ui->Result->setStyleSheet("");
         btn->setObjectName("btnStart");
         btn->setText(tr("开始测试"));
+        btn->setEnabled(false);
         emit m_worker->stopTest();
         this->isAborted = true;
     } else if (btn->objectName() == "btnSetting") {
@@ -435,6 +439,7 @@ void bmuTest::testDone(int state, int error) {
             }
             ui->btnStart->setObjectName("btnStart");
             ui->btnStart->setText(tr("开始测试"));
+            ui->btnStart->setEnabled(true);
             ui->gp_CtrlPower->setEnabled(true);
             ui->chk_CtrlPower->setEnabled(true);
             state = TestWorker::T_EXIT;
@@ -454,6 +459,7 @@ void bmuTest::testDone(int state, int error) {
         m_worker->slotExit(1);
         ui->btnStart->setObjectName("btnStart");
         ui->btnStart->setText(tr("开始测试"));
+        ui->btnStart->setEnabled(true);
     }
     //    mMutex.unlock();
     uiUpdate();

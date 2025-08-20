@@ -11,11 +11,11 @@
 #include "simulator.h"
 #include "ctrlpowersource.h"
 
-#define SLEEP_BY_CUT_POWER_SUPPLY   1
-#define AFE_OP_SLEEP_TIME   (7U)
-
-
-
+#define AFE_OP_SLEEP_TIME   (5U)
+#define READ_ALL_DATA_RETRY_TIMES   (3U)
+#define WAIT_BAL_STOP_AND_START_MS  (100U)
+#define RESTART_BAL_AFTER_ERROR_CNT (15U)
+#define BAL_CMD_RESEND  1
 
 typedef union{
     struct{
@@ -267,10 +267,12 @@ class TestWorker : public QObject {
     void io_test_ctrl(uint8_t addr,bool mode, bool ptp);
 
     //------------------------------其他预处理---------------------------------
-    void waitAfeOp();
+    bool aiTestWaitAfeOpIfStopReturnTrue();
     QList<uint8_t> getRandomList(uint8_t totalNum);
     bool genBalList(bool randomFlag);
-
+    double getAbsHigherHalfAvg(QList<double> list);
+    void removeLowestAbsValue(QList<double> list);
+    bool balCurrentJudgement(double StdCurAvg, double CheckCurSlefAvg, uint8_t dr, uint8_t chId);
     //------------------------------signals---------------------------------
    signals:
     void showMsg(int type, QString msg);

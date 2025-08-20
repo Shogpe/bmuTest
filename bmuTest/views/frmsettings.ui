@@ -71,7 +71,7 @@ QGroupBox {
         <property name="geometry">
          <rect>
           <x>0</x>
-          <y>-360</y>
+          <y>-660</y>
           <width>523</width>
           <height>1337</height>
          </rect>
@@ -470,7 +470,7 @@ QGroupBox {
             <item>
              <widget class="QCheckBox" name="chkBalFastTest">
               <property name="text">
-               <string>均衡快速测试</string>
+               <string>均衡快速测试(勾选时，采样点较少，测试速度较快；不勾选时，均衡电流更准确）</string>
               </property>
              </widget>
             </item>
@@ -527,6 +527,9 @@ QGroupBox {
                 </property>
                 <property name="buttonSymbols">
                  <enum>QAbstractSpinBox::NoButtons</enum>
+                </property>
+                <property name="minimum">
+                 <number>5</number>
                 </property>
                 <property name="maximum">
                  <number>15</number>

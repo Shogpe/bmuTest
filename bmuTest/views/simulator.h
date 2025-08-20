@@ -3,6 +3,7 @@
 
 #define RESOLVE_FUNC(func, name) reinterpret_cast<decltype(func)>(simulator_lib->resolve(name))
 
+#define BAT_CH_SET_DELAY_MS    (10U)
 
 typedef enum{
     BatSim_Err_OK = 0x00,
@@ -83,8 +84,10 @@ public:  // library functions
 
 
     //--------------------------------封装方法-----------------------------
-    bool GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent,double stdVol);
-    bool GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent);
+    bool GetVoltCurr(int nBoxID, double &dVolt, double &dCurrent, double stdVol);
+    bool GetVoltCurr(int nBoxID, double &dVolt, double &dCurrent);
+    bool GetVoltage(int nBoxID, double &dVoltage);
+    bool GetCurrent(int nBoxID, double &dCurrent);
 
     bool SetVoltCurrent(int nBoxID, int nVolt, int nCurrent);
     bool SetVoltCurrent(int nBoxID, int nVolt);

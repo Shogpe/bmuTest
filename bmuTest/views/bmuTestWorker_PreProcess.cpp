@@ -16,11 +16,20 @@
 
 
 
-void TestWorker::waitAfeOp()
+bool TestWorker::aiTestWaitAfeOpIfStopReturnTrue()
 {
-    int i = AFE_OP_SLEEP_TIME;
-    msg_send(tr("等待afe执行操作(休眠、唤醒或采样稳定)，%1s...").arg(i));
-    myHelper::Sleep(1000 * i);
+    msg_send(tr("等待afe执行操作(休眠、唤醒或采样稳定)，%1s...").arg(AFE_OP_SLEEP_TIME));
+    for(int i = 0; i < AFE_OP_SLEEP_TIME; i++)
+    {
+        msg_send(tr("剩余 %1s...").arg(AFE_OP_SLEEP_TIME - i));
+        myHelper::Sleep(1000);
+        if(isStop)
+        {
+            return true;
+        }
+    }
+    return false;
+
 }
 
 QList<uint8_t> TestWorker::getRandomList(uint8_t totalNum)
@@ -107,6 +116,57 @@ bool TestWorker::genBalList(bool randomFlag)
     return true;
 }
 
+double TestWorker::getAbsHigherHalfAvg(QList<double> list)
+{
+    //均衡有个开启过程，所以一定会有一段时间电流处于上升状态，如果单纯取平均
+    //或者去掉最大最小值取平均，得到的值一定是偏小的
+    //所以 只需要去掉值偏小的一半就好了
+    //按绝对值排序
+    std::sort(list.begin(), list.end(),[](double a, double b){ return fabs(a) > fabs(b);});
+
+    int halfCnt = list.count()/2;
+    //去掉绝对值较小的值求和
+    double sum = 0;
+    for (int i = 0; i < halfCnt; ++i) {
+        sum += list[i];
+    }
+    return (sum/halfCnt);
+}
+
+void TestWorker::removeLowestAbsValue(QList<double> list)
+{
+    std::sort(list.begin(), list.end(),[](double a, double b){ return fabs(a) > fabs(b);});
+
+    list.removeLast();
+}
+
+bool TestWorker::balCurrentJudgement(double StdCurAvg, double CheckCurSlefAvg, uint8_t dr, uint8_t chId)
+{
+    if (0x01 == dr) {
+        // 放电
+        if ((StdCurAvg < cfg.min_balance_i) || (StdCurAvg > (cfg.max_balance_i))) {
+            qDebug() << (QString("通道%1 充电均衡[异常],测量电流 %2").arg(chId + 1).arg(StdCurAvg));
+            return true;
+        }
+        // 待测板本身检测 均衡通道为1,均衡电流>3A;
+        if (CheckCurSlefAvg < cfg.min_balance_i) {
+            qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(chId + 1).arg(CheckCurSlefAvg));
+            return true;
+        }
+    }else if (0x02 == dr){
+        // 充电
+        if ((StdCurAvg > -cfg.min_balance_i) || (StdCurAvg < (-cfg.max_balance_i))) {
+            qDebug() << (QString("通道%1 放电均衡[异常],测量电流 %2").arg(chId + 1).arg(StdCurAvg));
+            return true;
+        }
+        // 待测板本身检测 均衡通道为1,均衡电流>3A;
+        if (CheckCurSlefAvg > -cfg.min_balance_i) {
+            qDebug() << (QString("通道%1 充电均衡自检[异常],自检电流 %2").arg(chId + 1).arg(CheckCurSlefAvg));
+            return true;
+        }
+    }
+    return false;
+}
 
 void TestWorker::add_report(QString title,QString data1,QString data2,QString data3,int err)
 {
@@ -185,6 +245,10 @@ int TestWorker::gen_report() {
         if(test_data.voltCali[i] != 0)
         {
             caliStr += QString("<p> %1#电压校准参数： %2</p>\n").arg(INDX_STR(i+1)).arg(VOLT_STR(test_data.voltCali[i]));
+        }
+        else
+        {
+            caliStr += QString("<p> %1#电压校准参数： %2</p>\n").arg(INDX_STR(i+1)).arg("unKnown");
         }
     }
     data["calibration_para"] = caliStr;
@@ -439,7 +503,7 @@ int TestWorker::slotFlash() {
                     msg_send(tr("烧录出错!!!"), is_error);
                 } else {
                     msg_send(tr("完成，等待启动..."));
-                    myHelper::Sleep(2 * 1000);
+                    QThread::msleep(2 * 1000);
                 }
             } else {
                 is_error = 1;
@@ -464,7 +528,7 @@ int TestWorker::slotFlashOnly() {
                 msg_send(tr("烧录出错!!!"), is_error);
             } else {
                 msg_send(tr("完成，等待启动..."));
-                myHelper::Sleep(2 * 1000);
+                QThread::msleep(2 * 1000);
             }
         } else {
             is_error = 1;
@@ -495,7 +559,7 @@ void TestWorker::doFlashx2(){
             msg_send(tr("底板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线后重试"), is_error);
         } else {
             msg_send(tr("底板烧录完成！"));
-            myHelper::Sleep(2 * 1000);
+            QThread::msleep(2 * 1000);
         }
     } else {
         is_error = 1;
@@ -515,7 +579,7 @@ void TestWorker::doFlashx2(){
                 msg_send(tr("上板烧录出错!!!\n请检查jlink序列号选择、芯片型号、固件选取和连线后重试"), is_error);
             } else {
                 msg_send(tr("上板烧录完成！"));
-                myHelper::Sleep(2 * 1000);
+                QThread::msleep(2 * 1000);
             }
         } else {
             is_error = 1;
@@ -535,3 +599,5 @@ void TestWorker::debug_progress()
 
     emit done(T_IDLE, 0);
 }
+
+

@@ -194,11 +194,11 @@ BatSim_Err Bat_Simulator::DeInitBatSim(){
 }
 
 //--------------------------------封装方法-----------------------------
-bool Bat_Simulator::GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent,double stdVol)
+bool Bat_Simulator::GetVoltCurr(int nBoxID, double &dVolt, double &dCurrent, double stdVol)
 {
     bool res = false;
-    fVolt = 0;
-    fCurrent = 0;
+    float fVolt = 0;
+    float fCurrent = 0;
 
     if(nBoxID + batId1 > batId2)
     {
@@ -208,22 +208,28 @@ bool Bat_Simulator::GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent,dou
     {
         nBoxID = nBoxID + batId1;
     }
-    myHelper::Sleep(50);
     if(BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent) == false){
         BatBoxClose(nBoxID);
         BatBoxOpen(nBoxID);
         BatBoxConnect(nBoxID);
-        BatBoxSetVoltAndCurr(nBoxID,stdVol,3000);
-        myHelper::Sleep(100);
+        BatBoxSetVoltAndCurr(nBoxID,float(stdVol),3000);
+        QThread::msleep(BAT_CH_SET_DELAY_MS);
         res = BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent);
     }else{
         res = true;
     }
+
+    dVolt = double(fVolt);
+    dCurrent = QString::number(fCurrent/1000,'f',6).toDouble();
     return res;
 }
 
-bool Bat_Simulator::GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent)
+bool Bat_Simulator::GetVoltCurr(int nBoxID, double &dVolt, double &dCurrent)
 {
+    bool res = false;
+    float fVolt = 0;
+    float fCurrent = 0;
+
     if(nBoxID + batId1 > batId2)
     {
         return false;
@@ -232,8 +238,28 @@ bool Bat_Simulator::GetVoltCurrent(int nBoxID, float &fVolt, float &fCurrent)
     {
         nBoxID = nBoxID + batId1;
     }
-    myHelper::Sleep(10);
-    return BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent);
+    res = BatBoxGetVoltAndCurr(nBoxID,fVolt,fCurrent);
+
+    dVolt = double(fVolt);
+    dCurrent = QString::number(fCurrent/1000,'f',6).toDouble();
+    return res;
+
+}
+
+bool Bat_Simulator::GetVoltage(int nBoxID, double &dVoltage)
+{
+    bool res = false;
+    double dCurrent;
+    res = GetVoltCurr(nBoxID, dVoltage, dCurrent);
+    return res;
+}
+
+bool Bat_Simulator::GetCurrent(int nBoxID, double &dCurrent)
+{
+    bool res = false;
+    double dVoltage;
+    res = GetVoltCurr(nBoxID, dVoltage, dCurrent);
+    return res;
 }
 
 bool Bat_Simulator::SetVoltCurrent(int nBoxID, int nVolt, int nCurrent)
