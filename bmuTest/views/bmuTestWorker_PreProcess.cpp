@@ -124,7 +124,7 @@ double TestWorker::getAbsHigherHalfAvg(QList<double> list)
     //按绝对值排序
     std::sort(list.begin(), list.end(),[](double a, double b){ return fabs(a) > fabs(b);});
 
-    int halfCnt = list.count()/2;
+    int halfCnt = list.count()/3;
     //去掉绝对值较小的值求和
     double sum = 0;
     for (int i = 0; i < halfCnt; ++i) {
@@ -133,7 +133,7 @@ double TestWorker::getAbsHigherHalfAvg(QList<double> list)
     return (sum/halfCnt);
 }
 
-void TestWorker::removeLowestAbsValue(QList<double> list)
+void TestWorker::removeLowestAbsValue(QList<double> &list)
 {
     std::sort(list.begin(), list.end(),[](double a, double b){ return fabs(a) > fabs(b);});
 

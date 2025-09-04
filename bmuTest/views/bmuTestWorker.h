@@ -169,6 +169,10 @@ class TestWorker : public QObject {
     QList<QByteArray> balCmdList;
     Bat_Simulator *batSim = nullptr;
 
+    //------------------------------公用其他预处理---------------------------------
+    static void removeLowestAbsValue(QList<double> &list);
+    static double getAbsHigherHalfAvg(QList<double> list);
+
    private:
     QMutex m_mutex;
     ECanClass *m_can=nullptr;
@@ -270,8 +274,6 @@ class TestWorker : public QObject {
     bool aiTestWaitAfeOpIfStopReturnTrue();
     QList<uint8_t> getRandomList(uint8_t totalNum);
     bool genBalList(bool randomFlag);
-    double getAbsHigherHalfAvg(QList<double> list);
-    void removeLowestAbsValue(QList<double> list);
     bool balCurrentJudgement(double StdCurAvg, double CheckCurSlefAvg, uint8_t dr, uint8_t chId);
     //------------------------------signals---------------------------------
    signals:

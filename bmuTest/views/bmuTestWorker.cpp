@@ -791,7 +791,7 @@ void TestWorker::slotBALANCE_CHK() {
             return;
         }
 
-        uint16_t FilterNum = 4 + cfg.test.delayBalance*2;
+        uint16_t FilterNum = 9 + cfg.test.delayBalance*3;
 
         double test_current[4] = {0};
         QList<double> StdCurList[4];
