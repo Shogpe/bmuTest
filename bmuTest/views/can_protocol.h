@@ -195,6 +195,8 @@
 #define BMSP_MSG_TEMP57_60                      0x36    //读取电池包温度57-60
 #define BMSP_MSG_TEMP61_64                      0x37    //读取电池包温度61-64
 
+#define BMSP_MSG_SN_CODE                        0x43    //读取条码信息
+
 #define BMSP_MSG_CELL_CHG_CAP1_4                0x50    //读取单体电池充电电量1-4
 #define BMSP_MSG_CELL_CHG_CAP5_8                0x51    //读取单体电池充电电量5-8
 #define BMSP_MSG_CELL_CHG_CAP9_12               0x52    //读取单体电池充电电量9-12

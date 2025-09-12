@@ -782,11 +782,17 @@ bool TestWorker::Pro1_parseData(can_message_t& msg, BMU_DATA_T& data) {
                             // 0x01 状态信息
                 case BMSP_MSG_PACK_SUMMARY_INFO_2:
                     pBmuData->Status = pu8ToU16(&CanPacket.u8Data[0]);
-                    //qDebug()<<QString("收到A00状态 %1").arg(pBmuData->Status);
+                    pBmuData->Err = pu8ToU16(&CanPacket.u8Data[2]);
+
+//                    msg_send(QString("收到状态数据： %1 %2 %3 %4")
+//                                .arg(pu8ToU16(&CanPacket.u8Data[0]))
+//                                .arg(pu8ToU16(&CanPacket.u8Data[2]))
+//                                .arg(pu8ToU16(&CanPacket.u8Data[4]))
+//                                .arg(pu8ToU16(&CanPacket.u8Data[6])));
                     break;
 
                 case BMSP_MSG_PTEMP_EXPEND:
-                    msg_send("读取到 BMSP_MSG_PTEMP_EXPEND" );
+//                    msg_send("读取到 BMSP_MSG_PTEMP_EXPEND" );
                     print_frame(msg);
                     pBmuData->TpoleExFlag = true;
                     pBmuData->Tpole[2] = (pu8ToI16(&CanPacket.u8Data[0])-500) / 10.0;
@@ -859,6 +865,12 @@ bool TestWorker::Pro1_parseData(can_message_t& msg, BMU_DATA_T& data) {
                     //qDebug()<<"收到断线状态";
                     break;
 
+                case BMSP_MSG_SN_CODE:
+                    pBmuData->SN[0] = pu8ToU16(&CanPacket.u8Data[0]);
+                    pBmuData->SN[1] = pu8ToU16(&CanPacket.u8Data[2]);
+                    pBmuData->SN[2] = pu8ToU16(&CanPacket.u8Data[4]);
+                    pBmuData->SN[3] = pu8ToU16(&CanPacket.u8Data[6]);
+                    break;
                 // 0x10-0x1f电池包电压1-64
                 case BMSP_MSG_V_CELL1_4:
                 case BMSP_MSG_V_CELL5_8:
@@ -1365,6 +1377,33 @@ void TestWorker::set_afe_sleep(uint8_t addr, bool flg){
     }
 }
 
+void TestWorker::set_bmu_reset(uint8_t addr)
+{
+    uint16_t u16Op= 0xAA55;
+
+    msg_send("发送重启bmu指令");
+
+    if(BMU_TYPE("BMU3.0")){
+
+    }else if(BMU_TYPE("BMU-KB16SA(MOS矩阵主动均衡)")){
+        std::vector<uint16_t> cmd;
+        cmd.clear();
+        cmd.push_back(uint16_t(u16Op));
+        cmd.push_back(uint16_t(0));
+        cmd.push_back(uint16_t(0));
+        Pro0_set_u16_value(addr, 0x205, cmd, 1);
+    }else if(BMU_TYPE("BMU-KB16SA+(并充)")||BMU_TYPE("BMU-KB52SA(液冷)")){
+        std::vector<uint16_t> cmd;
+        cmd.clear();
+        cmd.push_back((uint16_t)(0xA300|uint8_t(u16Op>>8)));
+        cmd.push_back((uint16_t)(((u16Op&0xFF)<<8)));
+        cmd.push_back((uint16_t)(0x0000));
+        cmd.push_back((uint16_t)(0x0000));
+        Pro1_set_u16_value(addr, 0xD0, cmd, 0);
+
+    }
+}
+
 //读取所有数据
 bool TestWorker::read_bmu_all_data(uint8_t addr, BMU_DATA_T& data) {
     bool ok = false;
@@ -1387,7 +1426,7 @@ bool TestWorker::read_bmu_all_data(uint8_t addr, BMU_DATA_T& data) {
         msg.id = Pro1_gen_id(0xd0,0xf1,addr,0x00,0x01);//D0指令，A1读信息
         memset(msg.data, 0, msg.dlc);
         msg.data[0] = 0xA1;
-        msg.data[3] = 0x0f;
+        msg.data[3] = 0x2f;
         msg.data[4] = 0x0f;
         msg.data[7] = 0x10;
         if (m_can->Write(msg) == STATUS_OK) {
@@ -1453,6 +1492,72 @@ bool TestWorker::read_bmu_only_bal_current(uint8_t addr, BMU_DATA_T &data)
         memset(msg.data, 0, msg.dlc);
         msg.data[0] = 0xA1;
         msg.data[3] = 0x08;
+        msg.data[4] = 0x00;
+        msg.data[7] = 0x00;
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                if (m_can->Read(msg, 500) == 1) {
+                    ok = true;
+                    if (Pro1_parseData(msg, data)) {
+                        continue;
+                    }
+                }
+                if (m_can->GetBufferLen() > 0) continue;
+                break;
+            } while (true);
+        }
+
+    }else{
+        // msg_send("Pro0--读数据");
+        // qDebug()<<"Pro0--读数据";
+        uint16_t command = (BMSP_MSGTYPE_BYTE_GET << 12) | (BMSP_VALUE_BATT_CURR & 0xFFF);
+        msg.id = Pro0_gen_request(addr, 1);
+        msg.data[0] = command >> 8;
+        msg.data[1] = command & 0xFF;
+
+        if (m_can->Write(msg) == STATUS_OK) {
+            do {
+                if (m_can->Read(msg, 500) == 1) {
+                    ok = true;
+                    if (Pro0_parseData(msg, data)) {
+                        continue;
+                    }
+                }
+                if (m_can->GetBufferLen() > 0) continue;
+                break;
+            } while (true);
+        }
+
+    }
+
+    m_mutex.unlock();
+    return ok;
+}
+
+
+bool TestWorker::read_bmu_only_sn(uint8_t addr, BMU_DATA_T &data)
+{
+    bool ok = false;
+
+    can_message_t msg;
+
+    msg.dlc = 8;
+    msg.RTR = 0;
+    msg.IDE = 1;
+    memset(msg.data, 0, msg.dlc);
+
+    m_mutex.lock();
+
+            //(&test_data == &data)这个条件是用来判断读取的数据是否为标准板
+            //标准板一定是Pro0的板子
+            //并充液冷不使用模拟电池时，这里需要判断一下，避免用错了协议
+    if((BMU_TYPE("BMU-KB16SA+(并充)")||BMU_TYPE("BMU-KB52SA(液冷)"))
+        && (&test_data == &data)){
+        // msg_send("Pro1--读数据");
+        msg.id = Pro1_gen_id(0xd0,0xf1,addr,0x00,0x01);//D0指令，A1读信息
+        memset(msg.data, 0, msg.dlc);
+        msg.data[0] = 0xA1;
+        msg.data[3] = 0x20;
         msg.data[4] = 0x00;
         msg.data[7] = 0x00;
         if (m_can->Write(msg) == STATUS_OK) {

@@ -601,3 +601,61 @@ void TestWorker::debug_progress()
 }
 
 
+bool TestWorker::isEepromErr()
+{
+    msg_send("eepRom和频繁重启测试...");
+
+    bool snReadErr = false;
+    bool eepRomErr = false;
+
+    FOR_RETRY(3)
+    {
+        msg_send(tr("第%1次重启测试，请等待几秒...").arg(RETRY_TIMES_VALUE()+1));
+        set_bmu_reset(current_addr);
+
+        //保证延时时间充足
+        myHelper::Sleep(2000);
+
+        FOR_RETRY(READ_ALL_DATA_RETRY_TIMES)
+        {
+            read_bmu_all_data(current_addr, test_data);
+        }
+
+        for(int i = 0; i < 4; i ++)
+        {
+            QString str = QString("回读条码信息[%1]：%2").arg(i).arg("0x"+QString::number(test_data.SN[i], 16));
+            if(test_data.SN[i] == 0xFFFF)
+            {
+                snReadErr = true;
+                msg_send(str,1);
+            }
+            else
+            {
+                msg_send(str,0);
+            }
+        }
+        //查看eepRom是否正常
+        msg_send(tr("故障/告警状态位：0x%1").arg(test_data.Err,4, 16, QLatin1Char('0')),0);
+        if(test_data.Err&0x0400)
+        {
+            msg_send(tr("疑似eepRom故障，无法写入eepRom或无法读取eepRom或未写入过任何数据的新eepRom"),1);
+            eepRomErr = true;
+        }
+        else
+        {
+            msg_send(tr("eepRom正常"),0);
+        }
+
+        //考虑到有的板子可能没有写入条码，有的板子是新eepRom，这里仅两者都故障才算故障
+        if(snReadErr && eepRomErr)
+        {
+            msg_send("测试失败",1);
+            return true;
+        }
+    }
+
+    msg_send("测试成功",0);
+    return false;
+
+}
+

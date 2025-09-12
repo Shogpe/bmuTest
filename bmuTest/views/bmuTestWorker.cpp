@@ -36,47 +36,81 @@ TestWorker::~TestWorker() {
 
 QByteArray TestWorker::sn_check(QString sn) {
     QByteArray sn_decode;
-    //QRegExp r(QString("A([0-9]{4})S([0-9]{11})$"));
-    QRegExp r(QString("B([0-9]{8}) ([0-9]{11})$"));
-    //    sn = "B03020096 24030600091";
-    int pos = r.indexIn(sn);
-    if (pos >= 0) {
-                qDebug() << r.matchedLength();  // 17
 
-        qDebug() << r.capturedTexts();  //("A0320S19080701949", "0320", "19080701949")
+    QString verCode;
+    QString dateCode;
 
-//                qDebug() << r.cap(0);           //"A0320S19080701949"
-//                qDebug() << r.cap(1);           //"0320"
-//                qDebug() << r.cap(2);           //"19080701949"
-//                qDebug() << r.pos(0);           // 9
-//                qDebug() << r.pos(1);           // 10
-//                qDebug() << r.pos(2);           // 15
-
-        //4bits大版本号 - 1bytes小版本号 - 4bits编码大类 - 2bytes流水编号
-        int ver = 0xB0000000;
-        ver |= r.cap(1).midRef(0,2).toInt()<<20;
-        ver |= r.cap(1).midRef(3,1).toInt()<<16;
-        ver |= r.cap(1).midRef(4,4).toInt(nullptr, 16);
-        sn_decode.append(char(ver>>24));
-        sn_decode.append(char(ver>>16));
-        sn_decode.append(char(ver>>8));
-        sn_decode.append(char(ver>>0));
-
-        int year = r.cap(2).midRef(1, 1).toInt(nullptr, 16);
-        int month = r.cap(2).midRef(3, 1).toInt(nullptr, 16);
-        int day = r.cap(2).midRef(4, 2).toInt();
-        int count = r.cap(2).midRef(6, 5).toInt();
-        if (year >= 0xA) {
-            year = 0xA;
-        }
-        sn_decode.append(char((year << 4) | (month & 0xF)));
-        sn_decode.append(char(day));
-        sn_decode.append(char(count >> 8));
-        sn_decode.append(char(count));
+    if(sn.length() < 20)
+    { // 最小长度验证
+        return sn_decode;
     }
+
+
+    //输入格式
+    QRegularExpression  r1(QString("^B(\\d{8}) ?(\\d{11}) ?$"));                   //B03020096  24030600091 或 B0302009624030600091
+    QRegularExpression  r2(QString("^B(\\d{8}) ([A-Z0-9]{8}) (\\d{11}) ?$"));      //B03020104  S25010CC 25060601781
+    QRegularExpression  r3(QString("^B[0-9](\\d{8}) ([A-Z0-9]{7}) (\\d{11}) ?$")); //B402020003 7154700 25082800073
+    QRegularExpression  r4(QString("^B(\\d{8}) ([A-Z0-9]{7}) (\\d{11}) ?$"));      //B03030060  25010CC 25071000094
+    QRegularExpressionMatch match1 = r1.match(sn);
+    QRegularExpressionMatch match2 = r2.match(sn);
+    QRegularExpressionMatch match3 = r3.match(sn);
+    QRegularExpressionMatch match4 = r4.match(sn);
+
+    if(match1.hasMatch())
+    {
+        verCode  = match1.captured(1);
+        dateCode = match1.captured(2);
+    }
+    else if(match2.hasMatch())
+    {
+        verCode  = match2.captured(1);
+        dateCode = match2.captured(3);
+    }
+    else if(match3.hasMatch())
+    {
+        verCode  = match3.captured(1);
+        dateCode = match3.captured(3);
+    }
+    else if(match4.hasMatch())
+    {
+        verCode  = match4.captured(1);
+        dateCode = match4.captured(3);
+    }
+    else
+    {
+        return sn_decode;
+    }
+
+    qDebug() << "verCode" << verCode.length() << "dateCode" << dateCode.length(); // 8 + 11
+
+    //4bits大版本号 - 1bytes小版本号 - 4bits编码大类 - 2bytes流水编号
+    int ver = 0xB0000000;
+    ver |= verCode.midRef(0,2).toInt()<<20;
+    ver |= verCode.midRef(3,1).toInt()<<16;
+    ver |= verCode.midRef(4,4).toInt(nullptr, 16);
+    sn_decode.append(char(ver>>24));
+    sn_decode.append(char(ver>>16));
+    sn_decode.append(char(ver>>8));
+    sn_decode.append(char(ver>>0));
+
+    int year = dateCode.midRef(1, 1).toInt(nullptr, 16);
+    int month = dateCode.midRef(3, 1).toInt(nullptr, 16);
+    int day = dateCode.midRef(4, 2).toInt();
+    int count = dateCode.midRef(6, 5).toInt();
+    if (year >= 0xA) {
+        year = 0xA;
+    }
+    sn_decode.append(char((year << 4) | (month & 0xF)));
+    sn_decode.append(char(day));
+    sn_decode.append(char(count >> 8));
+    sn_decode.append(char(count));
+
     qDebug() << sn_decode.toHex();
 
-    if (sn_decode.length() != 8) sn_decode.clear();
+    if (sn_decode.length() != 8)
+    {
+        sn_decode.clear();
+    }
     return sn_decode;
 }
 
@@ -157,6 +191,17 @@ void TestWorker::slotAIcheck() {
     double diff = 0;
     testTarVoltList.append(stdVolt);
     //----------------------------------------
+
+    /*==================== eepRom检测 =========================*/
+    bool eepRomErr = false;
+    eepRomErr = isEepromErr();
+
+    if(eepRomErr)
+    {
+        is_error = true;
+        emit done(T_EXIT, is_error);
+        return;
+    }
 
     /*==================== 电源静态功耗测试 =========================*/
     if(cfg.spSPChk && isSrcSpTest)
@@ -349,15 +394,31 @@ void TestWorker::slotAIcheck() {
     {
         read_bmu_all_data(current_addr, test_data);//连读多次避免响应不及时
     }
+    uint32_t caliDefaultCnt = 0;
     for(int i = 0; i < current_vol_num; i++)
     {
         if( test_data.voltCali[i] != 0 )
         {
             msg_send(tr("通道%1，校准参数：%2").arg(INDX_STR(i+1)).arg(VOLT_STR(test_data.voltCali[i])));
+            if(fabs(test_data.voltCali[i] - 1) < 0.00001)
+            {
+                caliDefaultCnt++;
+            }
         }
         else
         {
             msg_send(tr("通道%1，校准参数：%2").arg(INDX_STR(i+1)).arg("无法读取"));
+        }
+    }
+
+    if(cfg.test.calibration)
+    {
+        if(caliDefaultCnt >= current_vol_num)
+        {
+            is_error = true;
+            msg_send("校准参数写入出现异常,校准参数为默认值",1);
+            emit done(T_EXIT, is_error);
+            return;
         }
     }
 
@@ -566,14 +627,24 @@ void TestWorker::slotAIcheck() {
         msg_send(tr("AFE采样芯片静态功耗测试..."),0);
         double tempSum = 0;
 
-        for(int iii = 0; iii < 3; iii++)
+        QList<double> currList;
+
+        for(int iii = 0; iii < 8; iii++)
         {
             for(int idx = 0; idx < current_vol_num; idx++){
                 batSim->GetCurrent(idx,batCurrForSP[idx]);
-                tempSum += batCurrForSP[idx];
+                currList.append(batCurrForSP[idx]);
             }
+
         }
-        test_data.spBatPow_mA = tempSum*1000/current_vol_num/3;
+
+        std::sort(currList.begin(), currList.end(),[](double a, double b){ return fabs(a) > fabs(b);});
+
+        for(int ii = currList.length()/4; ii < (currList.length() - currList.length()/4); ii++)
+        {
+            tempSum += currList[ii];
+        }
+        test_data.spBatPow_mA = tempSum*1000/(currList.length()/2);
         msg_send(tr("AFE采样芯片静态功耗为： %1 mA").arg(CURR_STR(test_data.spBatPow_mA)),0);
 
         //采样芯片静态功耗
@@ -723,9 +794,10 @@ int TestWorker::slotEnvCheck() {
             msg_send(tr("待测板不存在"), MSG_ERR);
         }
     }
-
-    if((BMU_TYPE("BMU-KB16SA+(并充)")||BMU_TYPE("BMU-KB52SA(液冷)"))
-            &&(sn_code.length() != 0)){
+//B03020104 S25010CC 25060601781
+    msg_send("条码："+sn_code.toHex(),MSG_OK);
+    if((BMU_TYPE("BMU-KB16SA+(并充)")||BMU_TYPE("BMU-KB52SA(液冷)"))&&(sn_code.length() != 0))
+    {
         if(!is_error){
             //写条码
             if(Pro1_Write_Sn(current_addr)){

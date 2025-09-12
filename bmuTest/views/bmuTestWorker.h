@@ -74,7 +74,7 @@ typedef struct {
     uint16_t Ubreak2;
     uint16_t Status;
 
-    uint16_t SN[3];
+    uint16_t SN[4];
 
     uint16_t NcellU;
     uint16_t NcellT;
@@ -200,7 +200,7 @@ class TestWorker : public QObject {
 #define PWM_STD_STR(pwm)   (QString::number(pwm)+'%')
 #define FIRE_STAT(stat)     (stat?QString("开路"):QString("闭合"))
 #define NONE_STR(stat)      ("-")
-    void clear_report() {table.clear();};
+    void clear_report() {table.clear();}
     void add_report(QString title,QString data1,QString data2,QString data3,int err);
     void add_report(QString title,QString data1,QString data2,int err);
     int  gen_report();
@@ -257,6 +257,7 @@ class TestWorker : public QObject {
 
     bool read_bmu_all_data(uint8_t addr, BMU_DATA_T &data);
     bool read_bmu_only_bal_current(uint8_t addr, BMU_DATA_T &data);
+    bool read_bmu_only_sn(uint8_t addr, BMU_DATA_T &data);
 
     bool set_cell_volt_calibration(uint8_t addr, double tarVolt);
 
@@ -269,12 +270,14 @@ class TestWorker : public QObject {
 
     void set_afe_sleep(uint8_t addr, bool flg);//flg == true sleep
     void io_test_ctrl(uint8_t addr,bool mode, bool ptp);
+    void set_bmu_reset(uint8_t addr);
 
     //------------------------------其他预处理---------------------------------
     bool aiTestWaitAfeOpIfStopReturnTrue();
     QList<uint8_t> getRandomList(uint8_t totalNum);
     bool genBalList(bool randomFlag);
     bool balCurrentJudgement(double StdCurAvg, double CheckCurSlefAvg, uint8_t dr, uint8_t chId);
+    bool isEepromErr();
     //------------------------------signals---------------------------------
    signals:
     void showMsg(int type, QString msg);
