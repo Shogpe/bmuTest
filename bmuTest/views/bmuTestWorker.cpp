@@ -21,6 +21,7 @@ TestWorker::TestWorker(QObject* parent) {
     m_can = new ECanClass();
     batSim = new Bat_Simulator;
     batSimRequire = false;
+//    sn_check("B03030060 25010CC 25071000094    ");
 }
 TestWorker::~TestWorker() {
     qDebug()<<"~TestWorker entry";
@@ -47,10 +48,10 @@ QByteArray TestWorker::sn_check(QString sn) {
 
 
     //输入格式
-    QRegularExpression  r1(QString("^B(\\d{8}) ?(\\d{11}) ?$"));                   //B03020096  24030600091 或 B0302009624030600091
-    QRegularExpression  r2(QString("^B(\\d{8}) ([A-Z0-9]{8}) (\\d{11}) ?$"));      //B03020104  S25010CC 25060601781
-    QRegularExpression  r3(QString("^B[0-9](\\d{8}) ([A-Z0-9]{7}) (\\d{11}) ?$")); //B402020003 7154700 25082800073
-    QRegularExpression  r4(QString("^B(\\d{8}) ([A-Z0-9]{7}) (\\d{11}) ?$"));      //B03030060  25010CC 25071000094
+    QRegularExpression  r1(QString("^B(\\d{8}) ?(\\d{11}) *?$"));                   //B03020096 24030600091 或 B0302009624030600091
+    QRegularExpression  r2(QString("^B(\\d{8}) ([A-Z0-9]{8}) (\\d{11}) *?$"));      //B03020104 S25010CC 25060601781
+    QRegularExpression  r3(QString("^B[0-9](\\d{8}) ([A-Z0-9]{7}) (\\d{11}) *?$")); //B402020003 7154700 25082800073
+    QRegularExpression  r4(QString("^B(\\d{8}) ([A-Z0-9]{7}) (\\d{11}) *?$"));      //B03030060 25010CC 25071000094
     QRegularExpressionMatch match1 = r1.match(sn);
     QRegularExpressionMatch match2 = r2.match(sn);
     QRegularExpressionMatch match3 = r3.match(sn);
